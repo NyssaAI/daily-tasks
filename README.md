@@ -1,6 +1,6 @@
 # Daily Tasks
 
-Version **0.11.3**
+Version **0.12.0**
 
 Personal task management and daily planning through an encapsulated `daily-tasks` agent skill,
 five focused workflows, and a deterministic Python Model Context Protocol (MCP) planning server.
@@ -20,11 +20,11 @@ manual checkbox edits.
 | Workflow | Path | Purpose |
 | --- | --- | --- |
 | Entry / Router | `skills/daily-tasks/SKILL.md` | Route a request to the matching workflow |
-| Setup | `skills/daily-tasks/workflows/setup.md` | Identity, timezone, priorities, vault bindings and MCP communication setup |
-| Capture | `skills/daily-tasks/workflows/capture.md` | Candidate review and explicit acceptance |
-| Records | `skills/daily-tasks/workflows/records.md` | Accepted work, delegation, progress, DoD, blockers and malformed-file repair |
-| Plan | `skills/daily-tasks/workflows/plan.md` | Daily selections, ownership review and explicit future planning |
-| Check-in | `skills/daily-tasks/workflows/checkin.md` | Reconciliation, progress reports and resumable decisions |
+| Setup | `skills/daily-tasks/references/workflow-setup.md` | Identity, timezone, priorities, vault bindings and MCP communication setup |
+| Capture | `skills/daily-tasks/references/workflow-capture.md` | Candidate review and explicit acceptance |
+| Records | `skills/daily-tasks/references/workflow-records.md` | Accepted work, delegation, progress, DoD, blockers and malformed-file repair |
+| Plan | `skills/daily-tasks/references/workflow-plan.md` | Daily selections, ownership review and explicit future planning |
+| Check-in | `skills/daily-tasks/references/workflow-checkin.md` | Reconciliation, progress reports and resumable decisions |
 
 ## 5-Root Model & Authority
 
@@ -45,8 +45,8 @@ Daily Tasks enforces a mandatory full-setup gate: downstream workflows (`plan`, 
 and `capture`) never run unless `daily_tasks_*` MCP tools are live in the active harness, Schema
 Version 2 `config.json` bindings (`vaultRoot`, `projectsRoot`, `dailyPlansRelative`, `user.email`, IANA `timezone`,
 and `sources`) are present in `~/.nyssa-ai/daily-tasks/`, and vault templates are initialized. When any setup gate is incomplete,
-the skill immediately halts downstream work and runs harness-aware setup (`skills/daily-tasks/workflows/setup.md`
-and `skills/daily-tasks/references/harness-setup.md`). Malformed files trigger non-destructive repairs (`skills/daily-tasks/workflows/records.md`).
+the skill immediately halts downstream work and runs harness-aware setup (`skills/daily-tasks/references/workflow-setup.md`
+and `skills/daily-tasks/references/guide-harness-setup.md`). Malformed files trigger non-destructive repairs (`skills/daily-tasks/references/workflow-records.md`).
 
 ```text
 # Host registration / direct server launch:
@@ -59,8 +59,8 @@ uv run python -m daily_tasks.communications.secret vault --name bws --kind bitwa
 uv run python -m daily_tasks.communications.gmail --config-dir /absolute/home/.nyssa-ai/daily-tasks
 ```
 
-See [MCP & CLI contract](skills/daily-tasks/references/cli.md), [record conventions](skills/daily-tasks/references/records.md)
-and [reconciliation](skills/daily-tasks/references/operations.md).
+See [MCP & CLI contract](skills/daily-tasks/references/guide-cli.md), [record conventions](skills/daily-tasks/references/guide-records.md)
+and [reconciliation](skills/daily-tasks/references/guide-operations.md).
 
 Install a host bundle from the [latest release](https://github.com/NyssaAI/daily-tasks/releases/latest),
 or stage distribution bundles from source with `python scripts/assemble.py write`. Staged distribution bundles
@@ -76,6 +76,7 @@ python -m ruff check .
 python -m pytest test/unit test/use_case
 python scripts/assemble.py write
 python scripts/assemble.py check
+python scripts/assemble.py pack --release-check
 python scripts/validate.py
 ```
 

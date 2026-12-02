@@ -1,7 +1,7 @@
 # Verified operation completion
 
 > [!IMPORTANT] Scope Directive
-> This reference owns the Schema Version 2 write-ahead checkpoint specification, selection-transfer state descriptors, rollover receipt structures, and conflict/recovery semantics for verified disk operations. It does NOT own step-by-step workflow checklists (owned by `workflows/*.md`), MCP/CLI invocation syntax (owned by [`cli.md`](cli.md)), high-level write-ahead rationale (owned by [`operations.md`](operations.md)), canonical record schemas (owned by [`records.md`](records.md)), or planning domain rules (owned by [`planning-flow.md`](planning-flow.md)).
+> This reference owns the Schema Version 2 write-ahead checkpoint specification, selection-transfer state descriptors, rollover receipt structures, and conflict/recovery semantics for verified disk operations. It does NOT own step-by-step workflow checklists (owned by `references/workflow-*.md`), MCP/CLI invocation syntax (owned by [`guide-cli.md`](guide-cli.md)), high-level write-ahead rationale (owned by [`guide-operations.md`](guide-operations.md)), canonical record schemas (owned by [`guide-records.md`](guide-records.md)), or planning domain rules (owned by [`guide-planning-flow.md`](guide-planning-flow.md)).
 
 ## Deterministic verification boundary
 

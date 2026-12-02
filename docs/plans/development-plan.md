@@ -1,6 +1,6 @@
 # Development Plan
 
-This document lists delivery steps in build order. `docs/features.md` owns the user-facing feature catalog and functional groupings, `docs/concepts/` owns domain models and cross-feature macro-flows (`C-nn`), and `docs/tech-stack.md` records technology context; this development plan synthesizes them (along with tracked AST symbols in `docs/code-map/codegraph.db`) into dependency-driven delivery sequencing, architectural rationale, technical guardrails, and verification checkpoints.
+This document lists delivery steps in build order. `docs/features.md` owns the user-facing feature catalog and functional groupings, `docs/concepts/` owns domain models and cross-feature macro-flows (`C-nn`), and `docs/tech-stack.md` records technology context; this development plan synthesizes them (along with ephemeral CodeGraph AST symbols in `.temp/codegraph/`) into dependency-driven delivery sequencing, architectural rationale, technical guardrails, and verification checkpoints.
 
 ---
 
@@ -51,7 +51,7 @@ This document lists delivery steps in build order. `docs/features.md` owns the u
 - [x] DP-02.01: Implement candidate work capture, deduplication, and explicit batch acceptance workflows — [UC-01.01.01](../features/f-01.01/uc-01.01.01-capture-and-accept-candidate-work.md) — after: DP-01.02
     - Rationale: Extracted action items from notes and conversations must be deduplicated and held as candidates before record creation.
     - Concepts: Enforces candidate-vs-accepted separation in [C-03: Explicit Adjudication & Decision Log](../concepts/c-03-explicit-adjudication-and-decision-log.md).
-    - Anchors: Establishes candidate deduplication and acceptance handoff in `skills/daily-tasks/workflows/capture.md`.
+    - Anchors: Establishes candidate deduplication and acceptance handoff in `skills/daily-tasks/references/workflow-capture.md`.
     - Gotchas: Quoted requests and inferred promises must remain candidates until explicitly accepted; direct named creation supplies acceptance immediately.
     - Verify: Run `python scripts/validate.py` to confirm capture workflow integrity and cross-links pass.
 - [x] DP-02.02: Enforce project, milestone, task, and blocker lifecycle rules and embedded Definition of Done verification — [UC-01.02.01](../features/f-01.02/uc-01.02.01-update-work-status-and-dod.md) — after: DP-01.02, DP-02.01
@@ -84,7 +84,7 @@ This document lists delivery steps in build order. `docs/features.md` owns the u
 - [x] DP-03.03: Deliver anytime check-in and manual Markdown edit reconciliation — [UC-02.03.01](../features/f-02.03/uc-02.03.01-reconcile-manual-edits-at-checkin.md) — after: DP-02.02
     - Rationale: Users editing checkboxes or text directly in daily plans and project records need anytime reconciliation and resumable conflict resolution.
     - Concepts: Enforces [C-01: Canonical Work Records & Embedded Definition of Done](../concepts/c-01-canonical-work-records.md) and [C-02: Local-Day Plan, Rollover & Carried Selections](../concepts/c-02-local-day-plan-and-rollover.md).
-    - Anchors: Establishes check-in reconciliation rules in `skills/daily-tasks/workflows/checkin.md` and `skills/daily-tasks/references/operations.md`.
+    - Anchors: Establishes check-in reconciliation rules in `skills/daily-tasks/references/workflow-checkin.md` and `skills/daily-tasks/references/guide-operations.md`.
     - Gotchas: Manual checkbox completions in a daily plan must still verify task DoD and blocker rules before closing the canonical task record.
     - Verify: Run `python scripts/validate.py` and confirm check-in workflow and reconciliation rules validate cleanly.
 
@@ -120,6 +120,6 @@ This document lists delivery steps in build order. `docs/features.md` owns the u
 - [x] DP-05.03: Update `skills/daily-tasks/workflows/{setup,plan}.md` to detect existing harness connections, ask user preference, configure initial lookback days, and stage host bundles — [UC-00.04.01](../features/f-00.04/uc-00.04.01-discover-connections-and-configure-lookback.md), [UC-00.04.02](../features/f-00.04/uc-00.04.02-fetch-messages-via-existing-connection.md) — after: DP-05.02
     - Rationale: Setup must inspect available email/chat integrations in the user's assistant harness before prompting for standalone credentials, ask the user what they want to use, let them configure the initial lookback window (defaulting to 7 days), and guide the planning workflow to pull via `daily_tasks_get_fetch_window` + existing harness connection when configured.
     - Concepts: Preserves read-only communication boundaries and explicit user choice in `docs/product.md` and [C-04: Three-Screen Planning Session Macro-Flow](../concepts/c-04-three-screen-planning-session.md).
-    - Anchors: Updates `skills/daily-tasks/workflows/setup.md`, `skills/daily-tasks/workflows/plan.md`, `skills/daily-tasks/references/cli.md`, and `skills/daily-tasks/references/planning-flow.md`; stages `.temp/dist/` via `python scripts/assemble.py write`.
+    - Anchors: Updates `skills/daily-tasks/references/workflow-setup.md`, `skills/daily-tasks/references/workflow-plan.md`, `skills/daily-tasks/references/guide-cli.md`, and `skills/daily-tasks/references/guide-planning-flow.md`; stages `.temp/dist/` via `python scripts/assemble.py write`.
     - Gotchas: Never invoke outbound send/reply/modify tools on harness connections, preserve existing profile settings on re-entry, and ensure `python scripts/assemble.py check` and `python scripts/validate.py` pass with zero drift.
     - Verify: Run `python scripts/assemble.py write`, `python scripts/assemble.py check`, and `python scripts/validate.py`, and confirm all skill links and bundle manifests validate cleanly.

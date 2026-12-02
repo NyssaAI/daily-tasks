@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.12.0 - Flat typed skill references, ephemeral CodeGraph, Waza readiness, fail-closed release packaging, and nyssa-ai-configuration v0.6 compatibility
+
+- Flattened `skills/daily-tasks/workflows/*.md` to `skills/daily-tasks/references/workflow-*.md` and renamed untyped reference docs to `references/guide-*.md`, with 100% direct link reachability, MCP tools table, `## Examples`, `## Troubleshooting`, and routing clarity in `skills/daily-tasks/SKILL.md`.
+- Added canonical `.waza.yaml` token budgets and CI offline Waza preflight, mock trigger, and strict token checks (`.github/workflows/validate.yml` with `concurrency:` guard), lifting `waza check` compliance to High (`9/9` spec, `4/4` MCP, `18/18` triggers, `21/21` files within budget).
+- Removed retired `docs/code-map/codegraph.db` and `!docs/code-map/` `.gitignore` rules in favor of ephemeral `.temp/codegraph/`, synced `AGENTS.md` to `dev-standards v0.13.0`, and modernized `scripts/validate.py` for full `plugin-builder` and `dev-standards` parity.
+- Added deterministic `.tgz`/`.zip` archive packaging and `--release-check` gates to `scripts/assemble.py` and hardened `.github/workflows/release-marketplace.yml` to fail closed on marketplace dispatches with tag-to-HEAD verification.
+- Updated `src/daily_tasks/communications/secret.py` for `nyssa-ai-configuration` `0.6.0` (`set_vault`) and `0.5.0` (`provision_application`) compatibility under `mypy --strict`, added optional `environ` injection to `secret.py` and `detect_host_timezone.py`, and added monotonic `elapsed_ms` operational logging to `SetupTools`.
+
 ## 0.11.3 - Cross-plugin 11-host adapters, CI & Waza parity, config.json & runtime_root, Apache-2.0, routing, and validator parity
 
 - Expanded `scripts/validate.py` and `test/unit/test_package.py` to enforce full cross-plugin `plugin-builder` validator parity: self-loaded root and top-level layout lockdown, `.gitattributes` LF rules, `docs/` Allowed-Set and `codegraph.db` / `.gitignore` invariants with code-span-stripped Markdown link validation, `test/` isolation, skill BOM/description/`Scope Directive`/`## Verification` and retired `openai.yaml` checks, retired runtime token bans, and `evals/` directory and 11-host `matrix.json` version parity.

@@ -1,7 +1,7 @@
 # Planning-screen response conventions
 
 > [!IMPORTANT] Scope Directive
-> This reference owns the user-facing presentation model, status and action legends, numbered-handle semantics, and reply interpretation grammar for Daily Tasks planning and check-in screens. It does NOT own step-by-step planning or check-in execution checklists (owned by [`../workflows/plan.md`](../workflows/plan.md) and [`../workflows/checkin.md`](../workflows/checkin.md)), MCP/CLI invocation syntax (owned by [`cli.md`](cli.md)), transactional checkpointing (owned by [`operations.md`](operations.md)), record schemas (owned by [`records.md`](records.md)), or planning domain rules and review scope (owned by [`planning-flow.md`](planning-flow.md)).
+> This reference owns the user-facing presentation model, status and action legends, numbered-handle semantics, and reply interpretation grammar for Daily Tasks planning and check-in screens. It does NOT own step-by-step planning or check-in execution checklists (owned by [`workflow-plan.md`](workflow-plan.md) and [`workflow-checkin.md`](workflow-checkin.md)), MCP/CLI invocation syntax (owned by [`guide-cli.md`](guide-cli.md)), transactional checkpointing (owned by [`guide-operations.md`](guide-operations.md)), record schemas (owned by [`guide-records.md`](guide-records.md)), or planning domain rules and review scope (owned by [`guide-planning-flow.md`](guide-planning-flow.md)).
 
 ## Validated screen presentation model
 

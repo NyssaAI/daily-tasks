@@ -1,9 +1,9 @@
 > [!IMPORTANT] Scope Directive
-> This workflow owns creating and updating the user's local-day Markdown plan across personal, delegated, and follow-up work using the 3-screen MCP planning session (`daily_tasks_*` tools). It does NOT own vault/profile setup (`setup.md`), candidate extraction (`capture.md`), standalone record mutations (`records.md`), full manual-edit check-in reconciliation (`checkin.md`), or planning domain architecture (owned by `../references/planning-flow.md`).
+> This workflow owns creating and updating the user's local-day Markdown plan across personal, delegated, and follow-up work using the 3-screen MCP planning session (`daily_tasks_*` tools). It does NOT own vault/profile setup (`workflow-setup.md`), candidate extraction (`workflow-capture.md`), standalone record mutations (`workflow-records.md`), full manual-edit check-in reconciliation (`workflow-checkin.md`), or planning domain architecture (owned by `guide-planning-flow.md`).
 
 # Plan the day
 
-Execute the interactive daily planning session in order. Reference [planning flow](../references/planning-flow.md) for domain invariants, [response conventions](../references/response-conventions.md) for reply grammar, and [custom templates](../references/templates.md) for layout rules.
+Execute the interactive daily planning session in order. Reference [planning flow](guide-planning-flow.md) for domain invariants, [response conventions](guide-response-conventions.md) for reply grammar, and [custom templates](guide-templates.md) for layout rules.
 
 ## 1. Mandatory presentation and layout gates
 
@@ -14,10 +14,10 @@ Execute the interactive daily planning session in order. Reference [planning flo
 ## 2. Pre-flight and vault preparation
 
 1. **Enforce all four full-setup gates**:
-   - Confirm via `daily_tasks_setup_status` that `daily_tasks_*` MCP tools are registered and callable in the active harness, `~/.nyssa-ai/daily-tasks/config.json` exists with `"schema_version": 2`, `user.email`, explicit IANA `timezone`, `projectsRoot` (default `"1-projects"`), `dailyPlansRelative` (default `"2-areas/daily-plans"`), and `sources`, and `~/.nyssa-ai/daily-tasks/templates/updates.json` is present ([resolve once](../references/planning-flow.md#resolve-once)).
-   - If **any** setup gate fails, **immediately halt** planning and execute [Setup](setup.md) first. **Never** read vault Markdown files to synthesize a prose summary or run ad-hoc Python scripts when setup or MCP tools are missing.
-   - Check [template updates](../references/template-updates.md) only when `shouldOfferTemplates` is true.
-   - When manual edits or conflicts are reported prior to planning, reconcile affected baselines per [operations](../references/operations.md) and [record conventions](../references/records.md), and run the daily source scan via [Capture](capture.md) if `sources.autoScan` is enabled and `<runtime_root>/source-scans/YYYY.MM.DD.json` is absent.
+   - Confirm via `daily_tasks_setup_status` that `daily_tasks_*` MCP tools are registered and callable in the active harness, `~/.nyssa-ai/daily-tasks/config.json` exists with `"schema_version": 2`, `user.email`, explicit IANA `timezone`, `projectsRoot` (default `"1-projects"`), `dailyPlansRelative` (default `"2-areas/daily-plans"`), and `sources`, and `~/.nyssa-ai/daily-tasks/templates/updates.json` is present ([resolve once](guide-planning-flow.md#resolve-once)).
+   - If **any** setup gate fails, **immediately halt** planning and execute [Setup](workflow-setup.md) first. **Never** read vault Markdown files to synthesize a prose summary or run ad-hoc Python scripts when setup or MCP tools are missing.
+   - Check [template updates](guide-template-updates.md) only when `shouldOfferTemplates` is true.
+   - When manual edits or conflicts are reported prior to planning, reconcile affected baselines per [operations](guide-operations.md) and [record conventions](guide-records.md), and run the daily source scan via [Capture](workflow-capture.md) if `sources.autoScan` is enabled and `<runtime_root>/source-scans/YYYY.MM.DD.json` is absent.
 
 ### Existing assistant connections
 
@@ -33,22 +33,22 @@ Run the session strictly via `daily_tasks_*` MCP tools (never invoke `daily-task
 
 1. **Screen 1 — Start session & review suggestions (`daily_tasks_start_session`)**:
    - Call `daily_tasks_start_session(date?, focus?, messages?, checked_sources?, vault_root?)` (omit `date` unless planning a specific requested date; pass `vault_root` if overriding `defaultVaultRoot`).
-   - If `payload.malformed_files` is non-empty, alert the user immediately with the file paths and error codes, and invoke [Records](records.md) to repair the malformed files in place before continuing.
+   - If `payload.malformed_files` is non-empty, alert the user immediately with the file paths and error codes, and invoke [Records](workflow-records.md) to repair the malformed files in place before continuing.
    - Display the returned Screen 1 `payload.screen` unchanged (showing carried-forward work `↺` and numbered message-derived suggestions).
 2. **Adjudicate replies (`daily_tasks_execute_operations`)**:
-   - Interpret user replies using [response conventions](../references/response-conventions.md), [review scope](../references/planning-flow.md#review-scope), and [durable mapping](../references/planning-flow.md#build-and-review).
+   - Interpret user replies using [response conventions](guide-response-conventions.md), [review scope](guide-planning-flow.md#review-scope), and [durable mapping](guide-planning-flow.md#build-and-review).
    - Call `daily_tasks_execute_operations(session_id, original_words, verdicts?, operations?)` where:
      - `verdicts` contains `{"row", "verdict": "accept" | "edit" | "reject", "edits"?}` for suggestion rows.
      - `operations` conforms to `docs/specs/operations.json` (`assign-to-day`, `unplan`, `set-status`, `reassign`).
    - **Never** fabricate a verdict the user did not give: a bare row number, silence, or `"ok"` is not acceptance. Prompt for clarification on ambiguous row numbers while staging unambiguous items.
-   - Route new text-only checkboxes or quoted requests to [Capture](capture.md) as candidates, and standalone blocker/closure updates to [Records](records.md).
+   - Route new text-only checkboxes or quoted requests to [Capture](workflow-capture.md) as candidates, and standalone blocker/closure updates to [Records](workflow-records.md).
 3. **Screen 2 — Per-project task assignment (`daily_tasks_advance_screen`)**:
    - Call `daily_tasks_advance_screen(session_id, target_screen=2)` when the user says `"yes"` (first project) or `"next"` (subsequent project page), and render `payload.screen` unchanged.
    - Apply task selections (`assign-to-day`), deselections (`unplan`), status updates (`set-status`), or delegations (`reassign`) via `daily_tasks_execute_operations`.
 4. **Screen 3 — Confirmation recap (`daily_tasks_advance_screen`)**:
    - Call `daily_tasks_advance_screen(session_id, target_screen=3)` when the user says `"finish"`, and render the Screen 3 recap `payload.screen` unchanged.
 5. **Commit or cancel (`daily_tasks_confirm_plan` / `daily_tasks_cancel_session`)**:
-   - Call `daily_tasks_confirm_plan(session_id, confirmed=true)` **only** after the user explicitly confirms the Screen 3 recap. This updates modified records via `FileStoreLocal`, renders `<vault_root>/<dailyPlansRelative>/YYYY.MM.DD-daily-plan.md` per the [saved-plan contract](../references/planning-flow.md#saved-daily-plan), and writes `<runtime_root>/decision-log.json`, `<runtime_root>/suggestions.json`, `<runtime_root>/sessions/YYYY.MM.DD.json`, and `<runtime_root>/fetch-cursors.json` (never touching `.nyssa-ai/` inside `vault_root`).
+   - Call `daily_tasks_confirm_plan(session_id, confirmed=true)` **only** after the user explicitly confirms the Screen 3 recap. This updates modified records via `FileStoreLocal`, renders `<vault_root>/<dailyPlansRelative>/YYYY.MM.DD-daily-plan.md` per the [saved-plan contract](guide-planning-flow.md#saved-daily-plan), and writes `<runtime_root>/decision-log.json`, `<runtime_root>/suggestions.json`, `<runtime_root>/sessions/YYYY.MM.DD.json`, and `<runtime_root>/fetch-cursors.json` (never touching `.nyssa-ai/` inside `vault_root`).
    - Call `daily_tasks_cancel_session(session_id)` if the user aborts (discards staged state without touching disk), or `daily_tasks_get_session_state(session_id)` to re-display the active screen.
 
 ## Verification
@@ -56,5 +56,5 @@ Run the session strictly via `daily_tasks_*` MCP tools (never invoke `daily-task
 Before reporting completion of a daily planning step or session:
 - [ ] Confirm `daily-tasks-mcp` was used exclusively via `daily_tasks_*` MCP tool calls and never executed via shell or CLI.
 - [ ] Confirm every interactive screen rendered the exact `payload.screen` returned by the MCP server without prose substitution or time-slot scheduling.
-- [ ] Confirm any reported `payload.malformed_files` were surfaced to the user and repaired via [Records](records.md).
+- [ ] Confirm any reported `payload.malformed_files` were surfaced to the user and repaired via [Records](workflow-records.md).
 - [ ] When the plan was confirmed (`daily_tasks_confirm_plan(confirmed=true)`), verify `<vault_root>/<dailyPlansRelative>/YYYY.MM.DD-daily-plan.md` exists on disk, matches the active `dailyPlan` template, and is linked in the response.

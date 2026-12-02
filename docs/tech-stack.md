@@ -5,7 +5,7 @@ Record high-level technology context for planning. Keep this file descriptive.
 ## Stack Summary
 
 Daily Tasks is a Python Hybrid Plugin (encapsulated agent skill facade + MCP server):
-- **Encapsulated facade skill** (`skills/daily-tasks/SKILL.md` + `workflows/*.md` + `references/*.md` + `assets/*.md`) authored in Markdown with generated `harness-adapter` manifests and staged distribution bundles (`.temp/dist/`).
+- **Encapsulated facade skill** (`skills/daily-tasks/SKILL.md` + flat typed `references/workflow-*.md` and `references/guide-*.md` + `assets/*.md`) authored in Markdown with generated `harness-adapter` manifests and staged distribution bundles (`.temp/dist/`).
 - **Deterministic Python Planning Session MCP Server** (`src/daily_tasks/*`, Scale B SOLID Modular Monolith) implementing the 3-screen planning session state machine, Concrete Syntax Tree (CST) non-destructive Markdown parser/writer, role-named collaborator contracts (`ProjectPlanRepository`, `DailyPlanRepository`, `FileStore`, `CommunicationClient`, `SuggestionsRepository`, `CursorStore`, `PlanningDispatcher`), entity-first implementations (`ProjectPlanRepositoryMarkdown`, `DailyPlanRepositoryMarkdown`, `FileStoreLocal`, `CommunicationClientGmail`, `CommunicationClientSlack`, `SuggestionsRepositoryJson`, `CursorStoreJson`), deterministic message pre-matching, and stdio Model Context Protocol (MCP) transport with zero server-side LLM calls.
 
 ## Languages and Runtimes

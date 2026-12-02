@@ -1,7 +1,7 @@
 # Context, inventory and planning
 
 > [!IMPORTANT] Scope Directive
-> This reference owns the domain architecture, lifecycle invariants, review eligibility rules, once-per-day carry-forward model, and future-day selection semantics for Daily Tasks planning sessions. It does NOT own step-by-step workflow execution checklists (owned by [`../workflows/plan.md`](../workflows/plan.md) and [`../workflows/checkin.md`](../workflows/checkin.md)), MCP/CLI invocation syntax (owned by [`cli.md`](cli.md)), transactional checkpoint mechanics (owned by [`operations.md`](operations.md)), record schemas (owned by [`records.md`](records.md)), or interactive screen legends and reply parsing (owned by [`response-conventions.md`](response-conventions.md)).
+> This reference owns the domain architecture, lifecycle invariants, review eligibility rules, once-per-day carry-forward model, and future-day selection semantics for Daily Tasks planning sessions. It does NOT own step-by-step workflow execution checklists (owned by [`workflow-plan.md`](workflow-plan.md) and [`workflow-checkin.md`](workflow-checkin.md)), MCP/CLI invocation syntax (owned by [`guide-cli.md`](guide-cli.md)), transactional checkpoint mechanics (owned by [`guide-operations.md`](guide-operations.md)), record schemas (owned by [`guide-records.md`](guide-records.md)), or interactive screen legends and reply parsing (owned by [`guide-response-conventions.md`](guide-response-conventions.md)).
 
 Daily Tasks planning operates within a single bound vault context (`vault_root`) and its associated projects, daily plans, and `runtime_root` operational state.
 
@@ -44,7 +44,7 @@ When resolving the planning date for today, the host clock and configured IANA t
 
 Vault inventory discovery indexes valid project, milestone, task, and blocker records under `projectsRoot`. When a cached index exists at `<vault_root>/.temp/daily-tasks/project-index.json` with a valid freshness sidecar, readers can reuse the parsed graph without re-reading unchanged task files; any committed record or plan write immediately invalidates that sidecar. Relative paths remain anchored to their logical roots, with external project collections outside the vault anchored as `@projectsRoot`.
 
-Diagnostic issues discovered during vault reading—such as a malformed Markdown record (`payload.malformed_files`) or a broken navigation link—are treated as scoped diagnostics rather than a global freeze. Only the affected record is suspended or routed for non-destructive repair via [`../workflows/records.md`](../workflows/records.md), while independent rollover, message matching, and daily planning continue normally. Maintenance inspections are strictly read-only and never fabricate worker evidence or mutate canonical Markdown records.
+Diagnostic issues discovered during vault reading—such as a malformed Markdown record (`payload.malformed_files`) or a broken navigation link—are treated as scoped diagnostics rather than a global freeze. Only the affected record is suspended or routed for non-destructive repair via [`workflow-records.md`](workflow-records.md), while independent rollover, message matching, and daily planning continue normally. Maintenance inspections are strictly read-only and never fabricate worker evidence or mutate canonical Markdown records.
 
 ## Message collection
 

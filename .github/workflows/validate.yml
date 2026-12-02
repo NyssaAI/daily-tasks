@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     strategy:
@@ -23,10 +27,46 @@ jobs:
           python-version: '3.13'
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --frozen
+      - name: Install pinned Waza CLI (v0.42.1)
+        shell: python
+        env:
+          WAZA_VERSION: v0.42.1
+        run: |
+          import hashlib, os, platform, stat, urllib.request
+          from pathlib import Path
+          is_win = platform.system().lower().startswith("win")
+          asset = "waza-windows-amd64.exe" if is_win else "waza-linux-amd64"
+          base = f"https://github.com/microsoft/waza/releases/download/{os.environ['WAZA_VERSION']}"
+          bin_dir = Path(".temp/bin").resolve()
+          bin_dir.mkdir(parents=True, exist_ok=True)
+          expected_sha256 = {
+              "waza-linux-amd64": "c81a56a81694687a90c92e8d4f1f3418109bf07dd1ddb9e796a0b8988d18ac68",
+              "waza-windows-amd64.exe": "16ee5b75ef103d7d1d03ad713bf75d165b04ebbbe435139510d35d76f22bdaf2",
+          }
+          raw = urllib.request.urlopen(f"{base}/{asset}", timeout=60).read()
+          sha_txt = expected_sha256[asset]
+          actual = hashlib.sha256(raw).hexdigest().lower()
+          if actual != sha_txt:
+              raise SystemExit(f"Waza SHA-256 mismatch: expected {sha_txt}, got {actual}")
+          target = bin_dir / ("waza.exe" if is_win else "waza")
+          target.write_bytes(raw)
+          if not is_win:
+              target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+          with Path(os.environ["GITHUB_PATH"]).open("a", encoding="utf-8") as gh_path:
+              gh_path.write(f"{bin_dir}\n")
       - run: uv run python scripts/assemble.py check
       - run: uv run python scripts/assemble.py write
       - run: uv run python scripts/assemble.py check
       - run: uv run python scripts/validate.py
+      - name: Run offline Waza preflight, mock trigger, and token budget checks
+        shell: python
+        run: |
+          import subprocess
+          from pathlib import Path
+          subprocess.run(["waza", "tokens", "check", "--strict", "--no-telemetry", "--no-update-check"], check=True)
+          for ev in sorted(Path("evals/waza/skills").glob("*/eval.yaml")):
+              subprocess.run(["waza", "preflight", ev.as_posix(), "--strict", "--no-telemetry", "--no-update-check"], check=True)
+              subprocess.run(["waza", "run", ev.as_posix(), "--no-telemetry", "--no-update-check"], check=True)
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run mypy --platform win32

@@ -11,6 +11,7 @@ Public interface:
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
@@ -67,7 +68,7 @@ class SetupTools:
         self,
         overrides: ServerOverrides,
         clock: Callable[[], datetime],
-        plugin_version: str = "0.11.3",
+        plugin_version: str = "0.12.0",
         assets_dir: Path | None = None,
     ) -> None:
         """Store server overrides, UTC clock, and template synchronizer."""
@@ -127,14 +128,20 @@ class SetupTools:
 
     def setup_status(self, vault_root: str | None = None) -> dict[str, JsonValue]:
         """Inspect `user_home` / `repo_root` Schema Version 2 profiles, templates, and all four setup gates."""
+        started = time.monotonic()
         inspected = inspect_setup_status(self._store(), self._templates, self._overrides, vault_root, self.STATUS_TOOL)
         if not inspected.ok:
             return self._failed(self.STATUS_TOOL, inspected.message, inspected.category)
-        _LOGGER.info("setup status inspected", extra={"operation": _OPERATION_STATUS})
+        elapsed_ms = round((time.monotonic() - started) * 1000, 3)
+        _LOGGER.info(
+            "setup status inspected",
+            extra={"operation": _OPERATION_STATUS, "fields": {"elapsed_ms": elapsed_ms}},
+        )
         return inspected.value
 
     def configure_vault(self, spec: VaultSetupSpec) -> dict[str, JsonValue]:
         """Persist validated Schema Version 2 configuration in `user_home` and seed vault Markdown templates."""
+        started = time.monotonic()
         if not spec.confirmed:
             return self._failed(
                 self.CONFIGURE_TOOL,
@@ -300,9 +307,13 @@ class SetupTools:
         if not written.ok:
             return self._failed(self.CONFIGURE_TOOL, written.message, written.category)
 
+        elapsed_ms = round((time.monotonic() - started) * 1000, 3)
         _LOGGER.info(
             "vault configured",
-            extra={"operation": _OPERATION_CONFIGURE, "fields": {"vault": resolved_vault.name}},
+            extra={
+                "operation": _OPERATION_CONFIGURE,
+                "fields": {"vault": resolved_vault.name, "elapsed_ms": elapsed_ms},
+            },
         )
         return {
             "tool": self.CONFIGURE_TOOL,
