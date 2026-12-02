@@ -18,6 +18,7 @@ from assemble import ROOT, tree
 
 _FRONTMATTER_BLOCK_RE = re.compile(r"\A---\n(.*?)\n---(?:\n|$)", re.DOTALL)
 _SKILL_NAME_RE = re.compile(r"^[a-z0-9-]+$")
+_TYPED_REFERENCE_FILE_RE = re.compile(r"^(?:workflow|rule|foundation|guide)-[a-z0-9][a-z0-9-]*\.md$")
 _FENCED_CODE_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$", re.MULTILINE)
 _HTML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
 _INLINE_CODE_RE = re.compile(r"(`+)(?:(?!\1)[^\n])+?\1")
@@ -29,6 +30,7 @@ _TEST_FILE_RE = re.compile(r"^(?:test_.*\.py|.*_test\.py)$")
 
 _SCOPE_DIRECTIVE = "> [!IMPORTANT] Scope Directive"
 _CACHE_DIRS = frozenset({"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"})
+_LOCAL_IDE_DIRS = frozenset({".vs", ".vscode", ".idea"})
 _FORBIDDEN_SELF_LOADED_DIRS = frozenset({".agents", ".hermes"})
 _RETIRED_ROOT_DIRS: dict[str, str] = {
     "adapters": "Retired adapters/ directory must not exist; use harness-adapters/",
@@ -38,6 +40,7 @@ _RETIRED_ROOT_DIRS: dict[str, str] = {
 _ALLOWED_ROOT_DIRS = frozenset(
     {
         "skills",
+        "sub-agents",
         "src",
         "test",
         "evals",
@@ -62,8 +65,7 @@ _ALLOWED_ROOT_DIRS = frozenset(
         ".venv",
         "venv",
         ".worktrees",
-        ".vscode",
-        ".idea",
+        ".waza-cache",
     }
 )
 _ALLOWED_ROOT_FILES = frozenset(
@@ -71,6 +73,7 @@ _ALLOWED_ROOT_FILES = frozenset(
         ".gitattributes",
         ".gitignore",
         ".mcp.json",
+        ".waza.yaml",
         "AGENTS.md",
         "CHANGELOG.md",
         "CLAUDE.md",
@@ -86,7 +89,8 @@ _ALLOWED_ROOT_FILES = frozenset(
     }
 )
 _ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
-_ALLOWED_DOCS_DIRS = frozenset({"concepts", "features", "plans", "learnings", "specs", "code-map"})
+_ALLOWED_DOCS_DIRS = frozenset({"concepts", "features", "plans", "learnings", "specs"})
+_RETIRED_SKILL_SUBDIRS = frozenset({"workflows", "rules", "schemas", "sub-agents", "agents"})
 _ALLOWED_TEST_DIRS = frozenset({"unit", "use_case", "e2e"})
 _ALLOWED_TEST_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})
 _ALLOWED_EVALS_DIRS = frozenset({"waza", "tessl", "scenarios", "reports", "verifiers"})
@@ -146,6 +150,22 @@ def _is_git_ignored(root: Path, rel_path: str) -> bool:
         return False
 
 
+def _is_git_tracked(root: Path, rel_path: str) -> bool:
+    if not (root / ".git").exists():
+        return False
+    try:
+        proc = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", rel_path],
+            cwd=root,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return proc.returncode == 0
+    except OSError:
+        return False
+
+
 def _validate_root_layout_and_gitattributes(root: Path, is_assembled: bool, errors: list[str]) -> None:
     if not root.is_dir():
         return
@@ -155,6 +175,9 @@ def _validate_root_layout_and_gitattributes(root: Path, is_assembled: bool, erro
                 errors.append(f"Forbidden self-loaded host directory at repo_root: {item.name}/")
             elif item.name in _RETIRED_ROOT_DIRS:
                 errors.append(_RETIRED_ROOT_DIRS[item.name])
+            elif item.name in _LOCAL_IDE_DIRS:
+                if not is_assembled and _is_git_tracked(root, item.name):
+                    errors.append(f"Local IDE directory must not be tracked in Git: {item.name}/")
             elif not is_assembled and item.name not in _ALLOWED_ROOT_DIRS:
                 errors.append(f"Unexpected non-canonical top-level directory at repo_root: {item.name}/")
         elif not is_assembled and item.name not in _ALLOWED_ROOT_FILES:
@@ -173,6 +196,15 @@ def _validate_root_layout_and_gitattributes(root: Path, is_assembled: bool, erro
             if not any("eol=lf" in line for line in active_lines):
                 errors.append(".gitattributes at repo_root must contain eol=lf")
 
+        release_wf = root / ".github" / "workflows" / "release-marketplace.yml"
+        if release_wf.is_file():
+            wf_text = release_wf.read_text(encoding="utf-8")
+            if re.search(r"dispatches.*\|\|\s*true", wf_text, re.DOTALL):
+                errors.append(
+                    ".github/workflows/release-marketplace.yml must fail closed on marketplace dispatches "
+                    "(remove '|| true')"
+                )
+
 
 def _validate_docs(root: Path, is_assembled: bool, errors: list[str]) -> None:
     docs_dir = root / "docs"
@@ -183,17 +215,28 @@ def _validate_docs(root: Path, is_assembled: bool, errors: list[str]) -> None:
         else:
             for raw_line in gitignore_path.read_text(encoding="utf-8").splitlines():
                 pattern = raw_line.strip()
-                if not pattern or pattern.startswith(("#", "!")):
+                if not pattern or pattern.startswith("#"):
+                    continue
+                if pattern.startswith("!"):
+                    neg = pattern[1:].lstrip("/").rstrip("/")
+                    if neg in {"docs/code-map", "docs/code-map/codegraph.db"} or "code-map" in neg:
+                        errors.append(
+                            f".gitignore must never whitelist CodeGraph databases ({pattern}); "
+                            "keep indexes ephemeral in .temp/codegraph/"
+                        )
                     continue
                 normalized = pattern.lstrip("/").rstrip("/").removesuffix("/*").removesuffix("/**")
-                if normalized in {"docs", "docs/GLOSSARY.md", "docs/code-map", "docs/code-map/codegraph.db"}:
+                if normalized in {"docs", "docs/GLOSSARY.md"}:
                     errors.append(f".gitignore must not ignore docs/: {pattern}")
         if docs_dir.exists() and _is_git_ignored(root, "docs"):
             errors.append("docs/ directory must not be gitignored")
         if not (docs_dir / "GLOSSARY.md").is_file():
             errors.append("Missing mandatory docs/GLOSSARY.md")
-        if (root / "src").is_dir() and not (docs_dir / "code-map" / "codegraph.db").is_file():
-            errors.append("Missing mandatory docs/code-map/codegraph.db when src/ exists")
+        if (docs_dir / "code-map").exists():
+            errors.append(
+                "Retired docs/code-map/ directory must not exist; keep CodeGraph SQLite indexes "
+                "strictly ephemeral in gitignored .temp/codegraph/"
+            )
 
     if not docs_dir.is_dir():
         return
@@ -201,7 +244,7 @@ def _validate_docs(root: Path, is_assembled: bool, errors: list[str]) -> None:
     for item in sorted(docs_dir.iterdir(), key=lambda p: p.name):
         if item.is_file() and item.name not in _ALLOWED_DOCS_FILES:
             errors.append(f"Disallowed file in docs/: docs/{item.name}")
-        elif item.is_dir() and item.name not in _ALLOWED_DOCS_DIRS:
+        elif item.is_dir() and item.name != "code-map" and item.name not in _ALLOWED_DOCS_DIRS:
             errors.append(f"Disallowed directory in docs/: docs/{item.name}/")
 
     specs_dir = docs_dir / "specs"
@@ -248,8 +291,14 @@ def _validate_skills(root: Path, errors: list[str]) -> set[str]:
     skills_root = root / "skills"
     if skills_root.is_dir():
         for skill_dir in sorted(skills_root.iterdir(), key=lambda p: p.name):
-            if skill_dir.is_dir() and (skill_dir / "agents").exists():
-                errors.append(f"Retired skills/{skill_dir.name}/agents/ directory must not exist")
+            if not skill_dir.is_dir():
+                continue
+            for retired_sub in sorted(_RETIRED_SKILL_SUBDIRS):
+                if (skill_dir / retired_sub).exists():
+                    errors.append(
+                        f"Retired skills/{skill_dir.name}/{retired_sub}/ directory must not exist; "
+                        "keep flat typed references/ (workflow-*, rule-*, foundation-*, guide-*), scripts/, assets/"
+                    )
         for openai_yaml in sorted(skills_root.rglob("openai.yaml")):
             rel_openai = openai_yaml.relative_to(root).as_posix()
             errors.append(f"Retired openai.yaml must not exist under skills/: {rel_openai}")
@@ -296,18 +345,28 @@ def _validate_skills(root: Path, errors: list[str]) -> set[str]:
                 names.add(skill_name)
                 if len(skill_desc.strip()) > 1024:
                     errors.append(f"Skill description exceeds 1024 characters: {name}")
-            if _SCOPE_DIRECTIVE not in clean_content:
-                errors.append(f"Missing Scope Directive in {name}")
-            if not _VERIFICATION_HEADING_RE.search(clean_content):
-                errors.append(f"Missing ## Verification section in {name}")
-        elif len(rel_parts) == 4 and rel_parts[2] == "workflows" and name.endswith(".md"):
+            if isinstance(fm_data, dict):
+                meta = fm_data.get("metadata")
+                if "version" in fm_data or (isinstance(meta, dict) and "version" in meta):
+                    errors.append(f"SKILL.md frontmatter must not duplicate version: {name}")
             if _SCOPE_DIRECTIVE not in clean_content:
                 errors.append(f"Missing Scope Directive in {name}")
             if not _VERIFICATION_HEADING_RE.search(clean_content):
                 errors.append(f"Missing ## Verification section in {name}")
         elif len(rel_parts) == 4 and rel_parts[2] == "references" and name.endswith(".md"):
+            ref_filename = rel_parts[3]
+            if not _TYPED_REFERENCE_FILE_RE.match(ref_filename):
+                errors.append(
+                    f"Untyped reference filename {name}: direct files in references/ must start with "
+                    "'workflow-', 'rule-', 'foundation-', or 'guide-'"
+                )
             if _SCOPE_DIRECTIVE not in clean_content:
                 errors.append(f"Missing Scope Directive in {name}")
+            if ref_filename.startswith("workflow-"):
+                if _FRONTMATTER_BLOCK_RE.match(clean_content):
+                    errors.append(f"YAML frontmatter is forbidden in workflow reference {name}")
+                if not _VERIFICATION_HEADING_RE.search(clean_content):
+                    errors.append(f"Missing ## Verification section in {name}")
 
         if name.endswith(".md"):
             _validate_markdown_links(root, name, clean_content, errors)
@@ -714,7 +773,7 @@ def validate() -> int:
         print("\n".join(errors), file=sys.stderr)
         return 1
     print(
-        "Validated 1 skill, workflows, docs lockdown, relative links, path hygiene, "
+        "Validated 1 skill, flat typed references, docs lockdown, relative links, path hygiene, "
         "harness adapters, evals, and version parity"
     )
     return 0

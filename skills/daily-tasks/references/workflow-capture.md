@@ -1,22 +1,22 @@
 > [!IMPORTANT] Scope Directive
-> This workflow owns extracting candidate commitments from authorized sources, deduplicating against existing vault records, and obtaining explicit individual or batch user acceptance before record creation. It does NOT own vault/profile setup (`setup.md`), canonical Markdown record creation or repair (`records.md`), daily plan task selection (`plan.md`), or non-actionable PARA reference/knowledge note filing (route to `para-vault` in `agent-skills`).
+> This workflow owns extracting candidate commitments from authorized sources, deduplicating against existing vault records, and obtaining explicit individual or batch user acceptance before record creation. It does NOT own vault/profile setup (`workflow-setup.md`), canonical Markdown record creation or repair (`workflow-records.md`), daily plan task selection (`workflow-plan.md`), or non-actionable PARA reference/knowledge note filing (route to `para-vault` in `agent-skills`).
 
 # Capture and accept
 
-Extract candidate tasks, milestones, and projects from user notes or configured sources without creating unaccepted records. Reference [record conventions](../references/records.md) for entity identity rules.
+Extract candidate tasks, milestones, and projects from user notes or configured sources without creating unaccepted records. Reference [record conventions](guide-records.md) for entity identity rules.
 
 ## 1. Scope and source scan gates
 
 1. **Enforce all four full-setup gates**:
    - Verify live `daily_tasks_*` MCP tools in the current harness, `~/.nyssa-ai/daily-tasks/config.json` (`"schema_version": 2`, `projectsRoot`, `dailyPlansRelative`, `sources`, `user.email`, IANA `timezone`), and vault templates baseline (`~/.nyssa-ai/daily-tasks/templates/updates.json`).
-   - If **any** gate is incomplete, **immediately halt** capture and complete [Setup](setup.md) first.
+   - If **any** gate is incomplete, **immediately halt** capture and complete [Setup](workflow-setup.md) first.
    - Read only user-supplied inputs and explicitly authorized `sources` (`directories`, `mcps`, `harnessConnections`).
 2. **Check the daily auto-scan gate** *(when `sources.autoScan: true` or on explicit `"scan my sources"` / `"check inbox"` commands)*:
    - Inspect `<runtime_root>/source-scans/YYYY.MM.DD.json` for today's local date.
    - If the receipt is absent (or an explicit scan was requested), scan configured `sources.directories` (relative paths without traversal) and connected read-only MCP sources, write `<runtime_root>/source-scans/YYYY.MM.DD.json`, and collect candidate items.
    - If today's scan receipt already exists and no explicit scan was requested, skip automatic rescanning.
 3. **Route daily plan selection requests**:
-   - If the user is selecting existing accepted tasks for today's plan rather than extracting new work, route immediately to [Daily plan](plan.md).
+   - If the user is selecting existing accepted tasks for today's plan rather than extracting new work, route immediately to [Daily plan](workflow-plan.md).
 
 ## 2. Candidate extraction and deduplication
 
@@ -45,11 +45,11 @@ Extract candidate tasks, milestones, and projects from user notes or configured 
    - Every accepted task requires an accepted parent milestone and project.
    - If a parent project or milestone does not exist yet, offer to accept and create the parent project/milestone together with the task rather than silently fabricating a catch-all project.
 3. **Hand off accepted items to Records**:
-   - Route accepted items to [Records](records.md) to allocate UUIDv7 IDs, write canonical Markdown files, update parent indexes, and append the decision log entry in `<runtime_root>/decision-log.json`.
+   - Route accepted items to [Records](workflow-records.md) to allocate UUIDv7 IDs, write canonical Markdown files, update parent indexes, and append the decision log entry in `<runtime_root>/decision-log.json`.
 
 ## Verification
 
 Before reporting capture completion:
 - [ ] Confirm every created project, milestone, or task had explicit user acceptance (or a direct named creation command).
 - [ ] Confirm unaccepted, declined, or unanswered items remain in `<runtime_root>/candidates.json` and were not written as canonical Markdown records under `projectsRoot`.
-- [ ] Confirm any handoff to [Records](records.md) persisted the canonical Markdown files and decision-log entries on disk, and report clickable links along with the remaining unresolved candidate count.
+- [ ] Confirm any handoff to [Records](workflow-records.md) persisted the canonical Markdown files and decision-log entries on disk, and report clickable links along with the remaining unresolved candidate count.

@@ -1,15 +1,25 @@
-# Single root scratch directory (REPO-SCRATCH; includes .temp/dist/ staged bundles)
+# Single root scratch directory (REPO-SCRATCH; includes .temp/dist/ staged bundles and .temp/codegraph/)
 .temp/
 
-# Mutable runtime state & self-loaded harness plugin trees (never inside repo_root)
+# Ephemeral CodeGraph SQLite indexes and retired snapshot paths (never checked in)
+.codegraph/
+codegraph.db
+codegraph.db-wal
+codegraph.db-shm
+**/docs/code-map/
+
+# Mutable runtime state, ephemeral eval/cloud-runner outputs, & self-loaded harness plugin trees (never inside repo_root)
 .nyssa-ai/*/runtime/
 .agents/
 .hermes/
+.waza-cache/
+.cloud-launch/
+launch-result.json
+evals/results/
+evals/attempts/
 
-# Tracked documentation and CodeGraph AST snapshot
+# Tracked documentation
 !docs/
-!docs/code-map/
-!docs/code-map/codegraph.db
 
 # Host plugin manifests
 !/.claude-plugin/

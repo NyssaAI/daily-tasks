@@ -1,5 +1,5 @@
 > [!IMPORTANT] Scope Directive
-> This workflow owns harness-aware initial setup and explicit updates to Daily Tasks identity, timezone, priorities, vault root bindings, MCP server registration, communication connectors, and out-of-band secret capture. It does NOT own candidate extraction (`capture.md`), record creation or repair (`records.md`), daily planning (`plan.md`), check-in reconciliation (`checkin.md`), or low-level tool/template schemas (owned by `../references/cli.md`, `../references/harness-setup.md`, and `../references/templates.md`).
+> This workflow owns harness-aware initial setup and explicit updates to Daily Tasks identity, timezone, priorities, vault root bindings, MCP server registration, communication connectors, and out-of-band secret capture. It does NOT own candidate extraction (`workflow-capture.md`), record creation or repair (`workflow-records.md`), daily planning (`workflow-plan.md`), check-in reconciliation (`workflow-checkin.md`), or low-level tool/template schemas (owned by `guide-cli.md`, `guide-harness-setup.md`, and `guide-templates.md`).
 
 # Set up Daily Tasks
 
@@ -9,13 +9,13 @@ Run this workflow on first use, whenever **any** mandatory setup gate is incompl
 3. Present discovered settings + the Email/Chat connector inventory table to the user and obtain **explicit confirmation** (never guess `"UTC"` or silently assume connector choices).
 4. Call `daily_tasks_configure_vault(confirmed=true, ...)` to atomically write Schema Version 2 `config.json` in `~/.nyssa-ai/daily-tasks/`, seed missing templates in `<vault_root>` without overwriting customized ones, and record `~/.nyssa-ai/daily-tasks/templates/updates.json` (never writing `.nyssa-ai/` inside `vault_root`). **Never** hand-write `config.json` or templates when `daily_tasks_configure_vault` is callable.
 
-Reference [harness setup](../references/harness-setup.md) for per-harness MCP discovery/registration, [MCP / CLI interface](../references/cli.md) for tool parameters, and [record conventions](../references/records.md) for output root rules.
+Reference [harness setup](guide-harness-setup.md) for per-harness MCP discovery/registration, [MCP / CLI interface](guide-cli.md) for tool parameters, and [record conventions](guide-records.md) for output root rules.
 
 ## 1. Pre-flight, harness detection, and deterministic inspection
 
 1. **Keep the user informed**: Announce each setup phase clearly (checking MCP tools and profiles, inspecting connectors, confirming settings, and persisting configuration). Never run silent multi-command probe loops.
 2. **Identify the active harness and check live MCP tools first**:
-   - Detect the current harness (`OpenClaw`, `Google Antigravity`, `Claude Code`, `Claude Cowork`, `Codex`, `Cursor / Grok Bot`, or `Hermes Agent`) per [harness setup](../references/harness-setup.md#harness-identification).
+   - Detect the current harness (`OpenClaw`, `Google Antigravity`, `Claude Code`, `Claude Cowork`, `Codex`, `Cursor / Grok Bot`, or `Hermes Agent`) per [harness setup](guide-harness-setup.md#harness-identification).
    - Check whether `daily_tasks_setup_status` and sibling `daily_tasks_*` MCP tools are already live (via `tool_search` / `catalog.search("daily_tasks")` when deferred tool loading is enabled). Most hosts auto-start the bundled server via `.mcp.json` / `mcp.json` (`src/daily_tasks/launch_mcp.py`). If not yet registered, complete Section 3 first.
 3. **Bind the user's `vault_root` (never an agent runtime root)**:
    - Pass the user's authorized absolute vault directory as `vault_root` (for example `/srv/vaults/<vault>` on a shared host).
@@ -29,7 +29,7 @@ Reference [harness setup](../references/harness-setup.md) for per-harness MCP di
 ## 2. Harness-aware communication sources, identity, and confirmation
 
 1. **Inventory Email and Chat connections** *(skip for personal-only setup)*:
-   - Inspect Email (`gmail`, `outlook`) and Chat (`slack`, `teams`) integrations available in the **detected harness** per [harness connector discovery](../references/harness-setup.md#harness-aware-connector-discovery) plus stored standalone credentials in `<user_home>/.nyssa-ai/daily-tasks`.
+   - Inspect Email (`gmail`, `outlook`) and Chat (`slack`, `teams`) integrations available in the **detected harness** per [harness connector discovery](guide-harness-setup.md#harness-aware-connector-discovery) plus stored standalone credentials in `<user_home>/.nyssa-ai/daily-tasks`.
    - **MUST** render a clear Markdown summary table of detected Email and Chat connections **before** prompting for choices:
 
      | Channel / Source | Discovered Host Connections / MCP Servers | Stored Standalone Credentials |
@@ -51,11 +51,11 @@ Reference [harness setup](../references/harness-setup.md) for per-harness MCP di
    - Bundled `.mcp.json` / `mcp.json` / `mcp_config.json` launches `python3 <plugin_root>/src/daily_tasks/launch_mcp.py` (which uses installed Python packages directly or falls back to `uv run` with `<runtime_root>/.venv`).
    - **OpenClaw**: OpenClaw's `bundle-mcp` loader starts `.mcp.json` automatically when the extension is enabled. Use `tool_search` (`query: "daily_tasks"`) to load `daily_tasks_*` tools. **Never** run `openclaw mcp add` or `openclaw mcp set` from shell while the OpenClaw Gateway service is active (offline state lock).
    - **Hermes Agent**: Portable Dashboard UI installs (`https://github.com/NyssaAI/daily-tasks`) auto-connect bundled `mcp.json`. Call `tool_search` (`query: "daily_tasks"`) to load `mcp__daily_tasks__*` tools; never duplicate `daily-tasks` into host YAML MCP settings or run `hermes plugins search`.
-2. **Register on CLI harnesses when needed** ([exact syntax](../references/harness-setup.md#per-harness-mcp-server-registration)):
+2. **Register on CLI harnesses when needed** ([exact syntax](guide-harness-setup.md#per-harness-mcp-server-registration)):
    - **Google Antigravity**: `agy mcp add daily-tasks -- python3 <plugin_root>/src/daily_tasks/launch_mcp.py`
    - **Claude Code / Cowork**: Approve `.mcp.json` in `claude mcp list` or run `claude mcp add daily-tasks -- python3 <plugin_root>/src/daily_tasks/launch_mcp.py`; in Cowork, enable local plugin MCP execution under **Customize > Plugins** if blocked.
    - **Codex**: `codex mcp add daily-tasks -- python3 <plugin_root>/src/daily_tasks/launch_mcp.py`
-   - **Cursor / Grok Bot**: Enable the bundled `mcp.json` or register `python3 <plugin_root>/src/daily_tasks/launch_mcp.py` per [harness setup](../references/harness-setup.md); stop cleanly if a session reload is required.
+   - **Cursor / Grok Bot**: Enable the bundled `mcp.json` or register `python3 <plugin_root>/src/daily_tasks/launch_mcp.py` per [harness setup](guide-harness-setup.md); stop cleanly if a session reload is required.
 
 ### Out-of-band credentials
 

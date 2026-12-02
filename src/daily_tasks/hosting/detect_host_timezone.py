@@ -1,10 +1,11 @@
 """Responsibility: Detect and validate IANA timezone identifiers on the local host.
 Public interface:
-+-- detect_host_timezone()
++-- detect_host_timezone(environ)
 `-- valid_iana_timezone(value)
 """
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -20,9 +21,10 @@ def valid_iana_timezone(value: str | None) -> bool:
     return True
 
 
-def detect_host_timezone() -> str | None:
+def detect_host_timezone(environ: Mapping[str, str] | None = None) -> str | None:
     """Best-effort detection of the host IANA timezone from `TZ`, `/etc/localtime`, or `/etc/timezone`."""
-    env_tz = os.environ.get("TZ", "").strip()
+    env = environ if environ is not None else os.environ
+    env_tz = env.get("TZ", "").strip()
     if valid_iana_timezone(env_tz):
         return env_tz
     localtime = Path("/etc/localtime")

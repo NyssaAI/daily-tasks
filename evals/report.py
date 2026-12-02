@@ -48,6 +48,7 @@ EXCLUDED = frozenset(
         ".nyssa-ai",
         ".nyssaai",
         ".nyssa",
+        ".waza-cache",
     }
 )
 _TEXT_SUFFIXES = frozenset(
@@ -148,6 +149,7 @@ def source_inventory() -> dict[str, str]:
             "LICENSE",
             ".gitattributes",
             ".gitignore",
+            ".waza.yaml",
         )
     )
     result: dict[str, str] = {}

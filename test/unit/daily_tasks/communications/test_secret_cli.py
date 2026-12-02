@@ -14,7 +14,12 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from nyssa_ai_configuration import CapturedSecret, KeyringInMemory, SecretPromptRequest
+from nyssa_ai_configuration import (
+    CapturedSecret,
+    ConfigurationManifestWriter,
+    KeyringInMemory,
+    SecretPromptRequest,
+)
 from nyssa_ai_result import Ok, Result, ok
 
 from daily_tasks.communications import SecretResolver, VaultRegistry
@@ -91,13 +96,20 @@ def test_secret_cli_vault_seals_token_locally_and_registers_vault(tmp_path: Path
     assert code == 0, out.getvalue()
     assert "Stored vault/bws-access-token in aesLocal" in out.getvalue()
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
-    key_vault = manifest["applications"][APPLICATION_NAME]["keyVault"]
-    assert key_vault == {
-        "name": "bws",
-        "kind": "bitwarden-secrets",
-        "credential": "vault/bws-access-token",
-        "settings": {"projectId": "p-1"},
-    }
+    if hasattr(ConfigurationManifestWriter, "set_vault"):
+        assert manifest["keyVaults"]["bws"] == {
+            "kind": "bitwarden-secrets",
+            "credential": "vault/bws-access-token",
+            "settings": {"projectId": "p-1"},
+        }
+    else:
+        key_vault = manifest["applications"][APPLICATION_NAME]["keyVault"]
+        assert key_vault == {
+            "name": "bws",
+            "kind": "bitwarden-secrets",
+            "credential": "vault/bws-access-token",
+            "settings": {"projectId": "p-1"},
+        }
     disk = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in tmp_path.rglob("*") if p.is_file())
     assert SECRET not in disk
     assert _resolve(tmp_path, keyring, "vault", "bws-access-token") == SECRET

@@ -1,7 +1,7 @@
 # Template updates during requested work
 
 > [!IMPORTANT] Scope Directive
-> This reference owns the template revision lifecycle, policy semantics (`ask`, `latest`, `keep`), baseline retention model, and conflict-safe file upgrade rules for Markdown formatting templates (`dailyPlan`, `planDayReview`, `projectIndex`, `milestone`, `task`). It does NOT own step-by-step setup or record authoring checklists (owned by [`../workflows/setup.md`](../workflows/setup.md) and [`../workflows/records.md`](../workflows/records.md)), MCP/CLI invocation syntax (owned by [`cli.md`](cli.md)), transactional checkpointing (owned by [`operations.md`](operations.md)), template registration paths (owned by [`templates.md`](templates.md)), or record schemas (owned by [`records.md`](records.md)).
+> This reference owns the template revision lifecycle, policy semantics (`ask`, `latest`, `keep`), baseline retention model, and conflict-safe file upgrade rules for Markdown formatting templates (`dailyPlan`, `planDayReview`, `projectIndex`, `milestone`, `task`). It does NOT own step-by-step setup or record authoring checklists (owned by [`workflow-setup.md`](workflow-setup.md) and [`workflow-records.md`](workflow-records.md)), MCP/CLI invocation syntax (owned by [`guide-cli.md`](guide-cli.md)), transactional checkpointing (owned by [`guide-operations.md`](guide-operations.md)), template registration paths (owned by [`guide-templates.md`](guide-templates.md)), or record schemas (owned by [`guide-records.md`](guide-records.md)).
 
 ## On-demand template lifecycle
 
@@ -32,4 +32,4 @@ Even under the `latest` policy, automatic replacement is blocked (`automaticBloc
 
 ## Existing documents vs. new documents
 
-Adopting a new template revision governs newly created documents from that point forward while leaving existing projects, milestones, tasks, and historical daily plans in their established layouts. Reformatting today's existing daily plan is an optional, separate user choice (**Also reformat today's plan**) that requires explicit confirmation, baseline reconciliation, write-ahead checkpointing ([`operations.md`](operations.md)), and complete preservation of task UUIDs, timestamps, wiki-links, carry markers (`↺`), and user notes. Historical daily plans are never reformatted.
+Adopting a new template revision governs newly created documents from that point forward while leaving existing projects, milestones, tasks, and historical daily plans in their established layouts. Reformatting today's existing daily plan is an optional, separate user choice (**Also reformat today's plan**) that requires explicit confirmation, baseline reconciliation, write-ahead checkpointing ([`guide-operations.md`](guide-operations.md)), and complete preservation of task UUIDs, timestamps, wiki-links, carry markers (`↺`), and user notes. Historical daily plans are never reformatted.

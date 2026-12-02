@@ -1,7 +1,7 @@
 # Records, identity and views
 
 > [!IMPORTANT] Scope Directive
-> This reference owns the canonical Markdown schemas, UUIDv7 identity model, directory layout, reciprocal link conventions, and closure/reopening domain rules for project, milestone, task, and blocker records. It does NOT own step-by-step record creation or repair execution checklists (owned by [`../workflows/records.md`](../workflows/records.md)), MCP/CLI invocation syntax (owned by [`cli.md`](cli.md)), transactional checkpoint mechanics (owned by [`operations.md`](operations.md)), daily planning flows (owned by [`planning-flow.md`](planning-flow.md)), or interactive screen formatting (owned by [`response-conventions.md`](response-conventions.md)).
+> This reference owns the canonical Markdown schemas, UUIDv7 identity model, directory layout, reciprocal link conventions, and closure/reopening domain rules for project, milestone, task, and blocker records. It does NOT own step-by-step record creation or repair execution checklists (owned by [`workflow-records.md`](workflow-records.md)), MCP/CLI invocation syntax (owned by [`guide-cli.md`](guide-cli.md)), transactional checkpoint mechanics (owned by [`guide-operations.md`](guide-operations.md)), daily planning flows (owned by [`guide-planning-flow.md`](guide-planning-flow.md)), or interactive screen formatting (owned by [`guide-response-conventions.md`](guide-response-conventions.md)).
 
 ## Vault structure and paths
 

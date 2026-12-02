@@ -58,6 +58,7 @@ def _copy_repo_fixture(destination: Path) -> None:
     for filename in (
         ".gitattributes",
         ".gitignore",
+        ".waza.yaml",
         "plugin.json",
         "pyproject.toml",
         "LICENSE",
@@ -194,27 +195,46 @@ def test_build_packages_generates_matching_host_manifests_and_clean_bundles() ->
 
 
 def test_mcp_config_bootstrapper_executes_help_via_uv(tmp_path: Path) -> None:
-    assert shutil.which("uv") is not None
     cfg = json.loads((ROOT / "mcp_config.json").read_text(encoding="utf-8"))["mcpServers"]["daily-tasks"]
     runtime_root = tmp_path / "runtime"
     empty_home = tmp_path / "home"
     empty_home.mkdir()
 
-    uv_cache_probe = subprocess.run(
-        ["uv", "cache", "dir"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
     env = {k: v for k, v in os.environ.items() if k not in {"UV_PROJECT_ENVIRONMENT", "VIRTUAL_ENV"}}
-    if uv_cache_probe.returncode == 0 and uv_cache_probe.stdout.strip():
-        env.setdefault("UV_CACHE_DIR", uv_cache_probe.stdout.strip())
     env["HOME"] = str(empty_home)
     env["USERPROFILE"] = str(empty_home)
     env["PLUGIN_ROOT"] = "${PLUGIN_ROOT}"
     env.pop("DAILY_TASKS_PLUGIN_ROOT", None)
     env.pop("CLAUDE_PLUGIN_ROOT", None)
     env["NYSSA_RUNTIME_ROOT"] = str(runtime_root)
+
+    # Always verify the bootstrapper snippet hermetically with the active Python interpreter
+    py_proc = subprocess.run(
+        [sys.executable, "-c", cfg["args"][4], "--help"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert py_proc.returncode == 0, py_proc.stderr
+    assert "usage: daily-tasks-mcp" in py_proc.stdout
+
+    # When uv is present (always in CI), also verify the full uv invocation from mcp_config.json
+    uv_bin = shutil.which("uv")
+    if uv_bin is None:
+        if os.environ.get("CI"):
+            pytest.fail("uv must be installed on PATH in CI")
+        return
+
+    uv_cache_probe = subprocess.run(
+        [uv_bin, "cache", "dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if uv_cache_probe.returncode == 0 and uv_cache_probe.stdout.strip():
+        env.setdefault("UV_CACHE_DIR", uv_cache_probe.stdout.strip())
 
     proc = subprocess.run(
         [cfg["command"], *cfg["args"], "--help"],
@@ -302,7 +322,7 @@ def test_validate_repository_passes_canonical_source_and_catches_broken_links(tm
 
     (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.0.1**\n", encoding="utf-8")
     (tmp_path / "gemini-extension.json").write_text(
-        json.dumps({"name": "daily-tasks", "version": "0.11.3", "description": "x", "contextFileName": "GEMINI.md"}),
+        json.dumps({"name": "daily-tasks", "version": "0.12.0", "description": "x", "contextFileName": "GEMINI.md"}),
         encoding="utf-8",
     )
     (tmp_path / "harness-adapters" / "hermes" / "__init__.py").write_text("# retired\n", encoding="utf-8")
@@ -325,7 +345,7 @@ def test_validate_repository_enforces_apache_license_and_host_metadata_sync(tmp_
 
     # Remove LICENSE and introduce pyproject license mismatch + host metadata drift
     (tmp_path / "LICENSE").unlink()
-    (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.11.3**\n", encoding="utf-8")
+    (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.12.0**\n", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text(
         (tmp_path / "pyproject.toml").read_text(encoding="utf-8").replace('license = "Apache-2.0"', 'license = "MIT"'),
         encoding="utf-8",
@@ -368,7 +388,7 @@ def test_evals_report_check_hash_and_summary_counts(capsys: pytest.CaptureFixtur
     assert report_mod.main(["summary", "--no-code-tests"]) == 0
     summary_payload = json.loads(capsys.readouterr().out)
     assert summary_payload["candidate_sha256"] == digest_out
-    assert summary_payload["suite_revision"] == "0.11.3"
+    assert summary_payload["suite_revision"] == "0.12.0"
     assert summary_payload["release_ready"] is False
     assert "code_tests" not in summary_payload["suites"]
     assert summary_payload["suites"]["host_matrix"]["total"] == 11
@@ -465,7 +485,7 @@ def test_validate_repository_enforces_docs_lockdown_codegraph_gitignore_and_link
     )
     assert validate_mod.validate_repository(tmp_path) == []
 
-    # Real broken link, disallowed docs files/dirs, gitignored docs/, and src/ without codegraph.db
+    # Real broken link, disallowed docs files/dirs, gitignored docs/, retired docs/code-map/ & !docs/code-map/
     glossary.unlink()
     (tmp_path / "docs" / "product.md").write_text(
         (tmp_path / "docs" / "product.md").read_text(encoding="utf-8") + "\nSee [broken](missing-doc.md).\n",
@@ -473,8 +493,10 @@ def test_validate_repository_enforces_docs_lockdown_codegraph_gitignore_and_link
     )
     (tmp_path / "docs" / "roadmap.md").write_text("# Disallowed\n", encoding="utf-8")
     (tmp_path / "docs" / "reviews").mkdir()
+    (tmp_path / "docs" / "code-map").mkdir()
+    (tmp_path / "docs" / "code-map" / "codegraph.db").write_bytes(b"sqlite")
     (tmp_path / "docs" / "specs" / "prose.md").write_text("# Not JSON\n", encoding="utf-8")
-    (tmp_path / ".gitignore").write_text(".temp/\ndocs/\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text(".temp/\ndocs/\n!docs/code-map/codegraph.db\n", encoding="utf-8")
     (tmp_path / "src").mkdir()
 
     errors = validate_mod.validate_repository(tmp_path)
@@ -487,7 +509,8 @@ def test_validate_repository_enforces_docs_lockdown_codegraph_gitignore_and_link
     assert any("docs/reviews/" in err for err in errors)
     assert any("docs/specs/prose.md" in err for err in errors)
     assert any(".gitignore must not ignore docs/" in err for err in errors)
-    assert any("docs/code-map/codegraph.db" in err for err in errors)
+    assert any(".gitignore must never whitelist CodeGraph databases" in err for err in errors)
+    assert any("Retired docs/code-map/ directory must not exist" in err for err in errors)
 
 
 def test_validate_repository_enforces_test_isolation(tmp_path: Path) -> None:
@@ -505,8 +528,6 @@ def test_validate_repository_enforces_test_isolation(tmp_path: Path) -> None:
 
     (tmp_path / "test" / "test_loose.py").write_text("def test_loose() -> None:\n    pass\n", encoding="utf-8")
     (tmp_path / "test" / "integration").mkdir()
-    (tmp_path / "docs" / "code-map").mkdir(exist_ok=True)
-    (tmp_path / "docs" / "code-map" / "codegraph.db").write_bytes(b"sqlite")
     (tmp_path / "src" / "daily_tasks").mkdir(parents=True)
     (tmp_path / "src" / "daily_tasks" / "test_comingled.py").write_text("# bad\n", encoding="utf-8")
 
@@ -523,22 +544,28 @@ def test_validate_repository_enforces_skill_bom_description_scope_verification_a
     _copy_repo_fixture(tmp_path)
     assert validate_mod.validate_repository(tmp_path) == []
 
-    cli_ref = tmp_path / "skills" / "daily-tasks" / "references" / "cli.md"
+    cli_ref = tmp_path / "skills" / "daily-tasks" / "references" / "guide-cli.md"
     cli_ref.write_text(
         "\ufeff" + cli_ref.read_text(encoding="utf-8").replace("> [!IMPORTANT] Scope Directive", "> Note"),
         encoding="utf-8",
     )
-    capture_wf = tmp_path / "skills" / "daily-tasks" / "workflows" / "capture.md"
+    capture_wf = tmp_path / "skills" / "daily-tasks" / "references" / "workflow-capture.md"
     capture_wf.write_text(
-        capture_wf.read_text(encoding="utf-8")
+        "---\nname: bad\n---\n"
+        + capture_wf.read_text(encoding="utf-8")
         .replace("> [!IMPORTANT] Scope Directive", "> Note")
         .replace("## Verification", "## Done"),
         encoding="utf-8",
     )
+    (tmp_path / "skills" / "daily-tasks" / "references" / "untyped-doc.md").write_text(
+        "# Untyped\n\n> [!IMPORTANT] Scope Directive\n> Bad filename.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "skills" / "daily-tasks" / "workflows").mkdir()
     skill_md = tmp_path / "skills" / "daily-tasks" / "SKILL.md"
     long_desc = "x" * 1025
     skill_md.write_text(
-        f"---\nname: daily-tasks\ndescription: {long_desc}\n---\n\n# Daily Tasks\n",
+        f"---\nname: daily-tasks\nversion: 0.12.0\ndescription: {long_desc}\n---\n\n# Daily Tasks\n",
         encoding="utf-8",
     )
     (tmp_path / "skills" / "daily-tasks" / "agents").mkdir()
@@ -547,10 +574,16 @@ def test_validate_repository_enforces_skill_bom_description_scope_verification_a
     (tmp_path / "harness-adapters" / "codex" / "agents" / "openai.yaml").write_text("interface: {}\n", encoding="utf-8")
 
     errors = validate_mod.validate_repository(tmp_path)
-    assert any("UTF-8 BOM is forbidden in skills/daily-tasks/references/cli.md" in err for err in errors)
-    assert any("Missing Scope Directive in skills/daily-tasks/references/cli.md" in err for err in errors)
-    assert any("Missing Scope Directive in skills/daily-tasks/workflows/capture.md" in err for err in errors)
-    assert any("Missing ## Verification section in skills/daily-tasks/workflows/capture.md" in err for err in errors)
+    assert any("UTF-8 BOM is forbidden in skills/daily-tasks/references/guide-cli.md" in err for err in errors)
+    assert any("Missing Scope Directive in skills/daily-tasks/references/guide-cli.md" in err for err in errors)
+    assert any("YAML frontmatter is forbidden in workflow reference" in err for err in errors)
+    assert any("Missing Scope Directive in skills/daily-tasks/references/workflow-capture.md" in err for err in errors)
+    assert any(
+        "Missing ## Verification section in skills/daily-tasks/references/workflow-capture.md" in err for err in errors
+    )
+    assert any("Untyped reference filename skills/daily-tasks/references/untyped-doc.md" in err for err in errors)
+    assert any("Retired skills/daily-tasks/workflows/" in err for err in errors)
+    assert any("must not duplicate version" in err for err in errors)
     assert any("Skill description exceeds 1024 characters: skills/daily-tasks/SKILL.md" in err for err in errors)
     assert any("Missing Scope Directive in skills/daily-tasks/SKILL.md" in err for err in errors)
     assert any("Missing ## Verification section in skills/daily-tasks/SKILL.md" in err for err in errors)
@@ -565,12 +598,10 @@ def test_validate_repository_rejects_retired_runtime_tokens_excluding_validator_
     shutil.copyfile(ROOT / "scripts" / "validate.py", tmp_path / "scripts" / "validate.py")
     assert validate_mod.validate_repository(tmp_path) == []
 
-    (tmp_path / "docs" / "code-map").mkdir(exist_ok=True)
-    (tmp_path / "docs" / "code-map" / "codegraph.db").write_bytes(b"sqlite")
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "legacy.py").write_text('ENV_KEY = "NYSSA_PLUGIN_STATE_DIR"\n', encoding="utf-8")
     (tmp_path / "skills" / "daily-tasks" / "assets" / "settings.schema.json").write_text("{}\n", encoding="utf-8")
-    (tmp_path / "scripts" / "helper.py").write_text('# references settings.schema.json\n', encoding="utf-8")
+    (tmp_path / "scripts" / "helper.py").write_text("# references settings.schema.json\n", encoding="utf-8")
 
     errors = validate_mod.validate_repository(tmp_path)
     assert not any("scripts/validate.py" in err for err in errors)
@@ -579,6 +610,30 @@ def test_validate_repository_rejects_retired_runtime_tokens_excluding_validator_
         "settings.schema.json" in err and "skills/daily-tasks/assets/settings.schema.json" in err for err in errors
     )
     assert any("settings.schema.json" in err and "scripts/helper.py" in err for err in errors)
+
+
+def test_assemble_pack_produces_deterministic_archives_and_validates_release_workflow(tmp_path: Path) -> None:
+    assemble_mod = _load_script_module("assemble")
+    validate_mod = _load_script_module("validate")
+    out1 = tmp_path / "archives-1"
+    out2 = tmp_path / "archives-2"
+
+    report1 = assemble_mod.pack_bundles(ROOT, output=out1, bundle_choice="portable", release_check=False)
+    report2 = assemble_mod.pack_bundles(ROOT, output=out2, bundle_choice="portable", release_check=False)
+
+    assert report1["passed"] is True
+    assert report1["bundles"][0]["archives"][0]["sha256"] == report2["bundles"][0]["archives"][0]["sha256"]
+    assert report1["bundles"][0]["archives"][1]["sha256"] == report2["bundles"][0]["archives"][1]["sha256"]
+
+    _copy_repo_fixture(tmp_path)
+    wf_dir = tmp_path / ".github" / "workflows"
+    wf_dir.mkdir(parents=True)
+    (wf_dir / "release-marketplace.yml").write_text(
+        'run: gh api "repos/NyssaAI/plugin-marketplace/dispatches" || true\n',
+        encoding="utf-8",
+    )
+    errors = validate_mod.validate_repository(tmp_path)
+    assert any("release-marketplace.yml must fail closed" in err for err in errors)
 
 
 def test_validate_repository_enforces_evals_dir_lockdown_and_matrix_version_and_host_count(tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 # Harness-aware setup and MCP registration
 
 > [!IMPORTANT] Scope Directive
-> This reference owns per-harness detection signals, portable launcher behavior (`src/daily_tasks/launch_mcp.py`), native MCP server registration syntax, privilege boundaries, and host connector discovery across OpenClaw, Google Antigravity, Claude Code, Claude Cowork, Codex, Cursor / Grok Bot, and Hermes Agent. It does NOT own the step-by-step setup execution checklist (owned by [`../workflows/setup.md`](../workflows/setup.md)) or MCP JSON-RPC tool schemas (owned by [`cli.md`](cli.md)).
+> This reference owns per-harness detection signals, portable launcher behavior (`src/daily_tasks/launch_mcp.py`), native MCP server registration syntax, privilege boundaries, and host connector discovery across OpenClaw, Google Antigravity, Claude Code, Claude Cowork, Codex, Cursor / Grok Bot, and Hermes Agent. It does NOT own the step-by-step setup execution checklist (owned by [`workflow-setup.md`](workflow-setup.md)) or MCP JSON-RPC tool schemas (owned by [`guide-cli.md`](guide-cli.md)).
 
 ## Harness identification
 

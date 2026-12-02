@@ -1,24 +1,24 @@
 > [!IMPORTANT] Scope Directive
-> This workflow owns creating, updating, moving, delegating, closing, reopening, and non-destructively repairing canonical Markdown project, milestone, task, and blocker records. It does NOT own candidate extraction (`capture.md`), daily plan selection (`plan.md`), anytime check-in orchestration (`checkin.md`), canonical schema specifications (owned by `../references/records.md`), PARA prose note classification/reconciliation (route to `para-vault` in `agent-skills`), or standalone filesystem moves outside work records (route to `manage-file-operations` in `agent-skills`).
+> This workflow owns creating, updating, moving, delegating, closing, reopening, and non-destructively repairing canonical Markdown project, milestone, task, and blocker records. It does NOT own candidate extraction (`workflow-capture.md`), daily plan selection (`workflow-plan.md`), anytime check-in orchestration (`workflow-checkin.md`), canonical schema specifications (owned by `guide-records.md`), PARA prose note classification/reconciliation (route to `para-vault` in `agent-skills`), or standalone filesystem moves outside work records (route to `manage-file-operations` in `agent-skills`).
 
 # Manage records
 
-Execute canonical record mutations and non-destructive Markdown repairs under the domain contracts in [records](../references/records.md), [operation protocol](../references/operations.md), and [MCP / CLI interface](../references/cli.md).
+Execute canonical record mutations and non-destructive Markdown repairs under the domain contracts in [records](guide-records.md), [operation protocol](guide-operations.md), and [MCP / CLI interface](guide-cli.md).
 
 ## 1. Pre-flight and acceptance gates
 
 1. **Enforce all four full-setup gates**:
    - Verify live `daily_tasks_*` MCP tools in the current harness, `~/.nyssa-ai/daily-tasks/config.json` (`"schema_version": 2`, `projectsRoot`, `dailyPlansRelative`, `sources`, `user.email`, IANA `timezone`), and vault templates baseline (`~/.nyssa-ai/daily-tasks/templates/updates.json`).
-   - If **any** gate is incomplete, **immediately halt** and complete [Setup](setup.md) before touching vault records.
+   - If **any** gate is incomplete, **immediately halt** and complete [Setup](workflow-setup.md) before touching vault records.
    - Reuse verified profile settings and `<runtime_root>` operating state without creating `.nyssa-ai/` inside `vault_root`.
 2. **Verify identity and acceptance**:
    - Resolve existing projects, milestones, tasks, and blockers by their frontmatter UUIDv7 `id`.
-   - Require explicit user acceptance via [Capture](capture.md) (or a direct user command naming the work to create) before creating any new project, milestone, or task.
+   - Require explicit user acceptance via [Capture](workflow-capture.md) (or a direct user command naming the work to create) before creating any new project, milestone, or task.
 
 ## 2. Record creation and metadata checklist
 
 1. **Apply active formatting templates**:
-   - Prepare the matching `projectIndex`, `milestone`, or `task` template layout per [custom templates](../references/templates.md) and [template updates](../references/template-updates.md).
+   - Prepare the matching `projectIndex`, `milestone`, or `task` template layout per [custom templates](guide-templates.md) and [template updates](guide-template-updates.md).
    - Use the bundled blocker layout for external blockers under `blockers/b{number}-{name}.md`.
    - Keep Definition of Done (`## Definition of Done`) embedded inside each milestone or task file with `<!-- id: UUIDv7 -->` comments; **never** create standalone DoD files.
 2. **Enforce frontmatter and ownership rules**:
@@ -51,7 +51,7 @@ Execute canonical record mutations and non-destructive Markdown repairs under th
 
 When a work record (`project-index.md`, milestone, task, or blocker) is reported as malformed (e.g., in `payload.malformed_files` from `daily_tasks_start_session` or `daily_tasks_get_session_state`, during check-in, or directly by the user):
 1. Read the malformed Markdown file directly at the reported path and inspect the diagnostic code (e.g., `unclosed-frontmatter`, `invalid-record`, missing `id`, non-canonical state such as `state: done`, or missing `# <title>`).
-2. Repair the YAML frontmatter and required structural headings in place according to [records and views](../references/records.md):
+2. Repair the YAML frontmatter and required structural headings in place according to [records and views](guide-records.md):
    - Assign a new UUIDv7 `id` if the frontmatter `id` is missing.
    - Normalize the state key (`state`) and canonical value (`not-started` | `in-progress` | `completed` | `cancelled` or `open` | `resolved`).
    - Ensure required scalar keys (`id`, `type`, `title`, `owner`, `state`, `record_version: 2`) and the top-level `# <title>` heading are present.
@@ -61,7 +61,7 @@ When a work record (`project-index.md`, milestone, task, or blocker) is reported
 
 ## 5. Transactional persistence
 
-1. Apply standalone record edits in order per [operation protocol](../references/operations.md):
+1. Apply standalone record edits in order per [operation protocol](guide-operations.md):
    - Write checkpoint in `<runtime_root>/operations/` -> update canonical task/milestone/project records -> update `project-index.md` views -> update affected daily-plan views -> append `<runtime_root>/decision-log.json` and refresh baselines in `<runtime_root>/reconciliation.json`.
 2. Invalidate any cached project index (`<vault_root>/.temp/daily-tasks/project-index.json`) immediately after any committed batch modifies canonical records or views.
 3. If any step or decision-log write fails, retain the recovery checkpoint and report what changed on disk without claiming completion.

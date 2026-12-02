@@ -1,7 +1,7 @@
 # Applying and reconciling changes
 
 > [!IMPORTANT] Scope Directive
-> This reference owns the transactional write-ahead philosophy, checkpoint lifecycle model, and baseline reconciliation theory for consequential Markdown modifications. It does NOT own step-by-step record or check-in execution checklists (owned by [`../workflows/records.md`](../workflows/records.md) and [`../workflows/checkin.md`](../workflows/checkin.md)), domain record schemas (owned by [`records.md`](records.md)), planning domain rules (owned by [`planning-flow.md`](planning-flow.md)), or MCP/CLI invocation syntax (owned by [`cli.md`](cli.md)).
+> This reference owns the transactional write-ahead philosophy, checkpoint lifecycle model, and baseline reconciliation theory for consequential Markdown modifications. It does NOT own step-by-step record or check-in execution checklists (owned by [`workflow-records.md`](workflow-records.md) and [`workflow-checkin.md`](workflow-checkin.md)), domain record schemas (owned by [`guide-records.md`](guide-records.md)), planning domain rules (owned by [`guide-planning-flow.md`](guide-planning-flow.md)), or MCP/CLI invocation syntax (owned by [`guide-cli.md`](guide-cli.md)).
 
 ## Transactional integrity model
 
@@ -11,7 +11,7 @@ Every consequential operation is scoped to a single bound vault context (`vault_
 
 ## Write-ahead checkpoint lifecycle
 
-Before modifying any tracked Markdown record or view outside an in-memory MCP session, the operation model establishes a recoverable write-ahead checkpoint at `<runtime_root>/operations/<operation-id>.json` using Schema Version 2 (detailed in [`verification.md`](verification.md)). The checkpoint records a UUIDv7 `operation_id` and `event_id`, the `planningBinding` context token, declared file targets with expected `before` and `after` SHA-256 content hashes, typed intent, actor identity, and UTC timestamps. Checkpoints act as transient write-ahead receipts rather than a permanent audit log, retaining their original event IDs and timestamps across recovery retries so interrupted operations remain idempotent.
+Before modifying any tracked Markdown record or view outside an in-memory MCP session, the operation model establishes a recoverable write-ahead checkpoint at `<runtime_root>/operations/<operation-id>.json` using Schema Version 2 (detailed in [`guide-verification.md`](guide-verification.md)). The checkpoint records a UUIDv7 `operation_id` and `event_id`, the `planningBinding` context token, declared file targets with expected `before` and `after` SHA-256 content hashes, typed intent, actor identity, and UTC timestamps. Checkpoints act as transient write-ahead receipts rather than a permanent audit log, retaining their original event IDs and timestamps across recovery retries so interrupted operations remain idempotent.
 
 When applying Markdown deltas, file contents are compared against expected `before` hashes immediately prior to writing. Ordering matters because projections depend on canonical state: canonical task documents and required parent effects (milestones and projects) are updated first, followed by project index views, and finally daily-plan view projections. If an earlier write fails or encounters an unexpected file hash, the checkpoint is retained on disk and downstream projections are halted so partial edits never overwrite newer user prose.
 
