@@ -72,7 +72,7 @@ class SetupTools:
         self,
         overrides: ServerOverrides,
         clock: Callable[[], datetime],
-        plugin_version: str = "0.12.0",
+        plugin_version: str = "0.13.0",
         assets_dir: Path | None = None,
     ) -> None:
         """Store server overrides, UTC clock, and template synchronizer."""

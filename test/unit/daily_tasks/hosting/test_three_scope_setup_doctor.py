@@ -239,8 +239,8 @@ def test_setup_doctor_web_enforces_csrf_preview_diff_and_rollback_backup_apply(t
     vault = tmp_path / "web-vault"
     vault.mkdir()
     overrides = ServerOverrides(config_dir=config_dir, runtime_root=runtime_root)
-    tools = SetupTools(overrides, lambda: _NOW, plugin_version="0.12.0")
-    server = SetupDoctorWebServer(tools, overrides, "0.12.0", lambda: _NOW, port=0, vault_root=str(vault))
+    tools = SetupTools(overrides, lambda: _NOW, plugin_version="0.13.0")
+    server = SetupDoctorWebServer(tools, overrides, "0.13.0", lambda: _NOW, port=0, vault_root=str(vault))
     server.start()
     try:
         assert server.host == "127.0.0.1"

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.13.0 - Spanning-tree vault schema, Dual-Mode Setup & Doctor, golden-record evals, and universal baseline
+
+- Updated `.github/workflows/validate.yml` to run `evals/waza_runner.py preflight --require-waza-cli` and `evals/grade_golden.py --self-test .`, and updated `.github/workflows/release-marketplace.yml` with `contents: write` permissions and automated GitHub Release archive publishing before fail-closed marketplace dispatch.
 - Added universal standalone-safe baseline rule `rules/nyssa-baseline.md`, bundled `rules/` across assembled distributions (`portable`, `antigravity`, `cowork`, `hermes`), wired Hermes `register(ctx)` to register the `"nyssa.baseline"` system prompt section with stripped YAML frontmatter, trimmed root `AGENTS.md` to a 4-line static pointer, and updated `evals/README.md` to reference `factory-spec`.
 - Upgraded the Waza behavioral evaluation harness with standalone `evals/grade_golden.py`, `evals/waza_runner.py`, `evals/requirements.txt`, `evals/reports/2026.12.21-eval-results.md`, and 3 seeded `{workspace, golden}` behavioral fixtures (`personal-only`, `daily-plan-rollover-and-state`, and `standard-non-para-vault`), synced `scripts/validate.py` checks, and added `test/unit/test_golden_evals.py`.
 - Aligned `daily-tasks` to the Three-Scope configuration model (`Global`, `Project`, `Vault`) and removed the `<repo_root>/.nyssa-ai/daily-tasks/runtime` fallback from `resolve_runtime_root` so Global runtime state stays isolated under `~/.nyssa-ai/daily-tasks/runtime/` (unless overridden via `--runtime-root`, `NYSSA_RUNTIME_ROOT`, persona `cwd`, or configured `runtimeRoot`).

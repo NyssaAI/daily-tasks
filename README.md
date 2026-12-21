@@ -1,6 +1,6 @@
 # Daily Tasks
 
-Version **0.12.0**
+Version **0.13.0**
 
 Personal task management and daily planning through an encapsulated `daily-tasks` agent skill,
 five focused workflows, and a deterministic Python Model Context Protocol (MCP) planning server.

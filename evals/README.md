@@ -48,7 +48,7 @@ The [setup acceptance catalog](waza/skills/daily-tasks/scenario-catalog.yaml) do
 
 ## Coverage matrix and deterministic reporting
 
-[`matrix.json`](matrix.json) declares the 11 target host rows (`schema: 1`, `version: "0.12.0"`, `suite_revision: "0.12.0"`) across required and optional harnesses. [`report.py`](report.py) computes the CRLF-normalized `Candidate SHA-256`, validates any locally retained `.temp/evals/evidence/` receipts, and renders [`LATEST.md`](LATEST.md):
+[`matrix.json`](matrix.json) declares the 11 target host rows (`schema: 1`, `version: "0.13.0"`, `suite_revision: "0.13.0"`) across required and optional harnesses. [`report.py`](report.py) computes the CRLF-normalized `Candidate SHA-256`, validates any locally retained `.temp/evals/evidence/` receipts, and renders [`LATEST.md`](LATEST.md):
 
 ```text
 uv run python evals/report.py generate

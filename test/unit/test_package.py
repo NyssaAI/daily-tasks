@@ -337,7 +337,7 @@ def test_validate_repository_passes_canonical_source_and_catches_broken_links(tm
 
     (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.0.1**\n", encoding="utf-8")
     (tmp_path / "gemini-extension.json").write_text(
-        json.dumps({"name": "daily-tasks", "version": "0.12.0", "description": "x", "contextFileName": "GEMINI.md"}),
+        json.dumps({"name": "daily-tasks", "version": "0.13.0", "description": "x", "contextFileName": "GEMINI.md"}),
         encoding="utf-8",
     )
     (tmp_path / "harness-adapters" / "hermes" / "__init__.py").write_text("# retired\n", encoding="utf-8")
@@ -360,7 +360,7 @@ def test_validate_repository_enforces_apache_license_and_host_metadata_sync(tmp_
 
     # Remove LICENSE and introduce pyproject license mismatch + host metadata drift
     (tmp_path / "LICENSE").unlink()
-    (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.12.0**\n", encoding="utf-8")
+    (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.13.0**\n", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text(
         (tmp_path / "pyproject.toml").read_text(encoding="utf-8").replace('license = "Apache-2.0"', 'license = "MIT"'),
         encoding="utf-8",
@@ -403,7 +403,7 @@ def test_evals_report_check_hash_and_summary_counts(capsys: pytest.CaptureFixtur
     assert report_mod.main(["summary", "--no-code-tests"]) == 0
     summary_payload = json.loads(capsys.readouterr().out)
     assert summary_payload["candidate_sha256"] == digest_out
-    assert summary_payload["suite_revision"] == "0.12.0"
+    assert summary_payload["suite_revision"] == "0.13.0"
     assert summary_payload["release_ready"] is False
     assert "code_tests" not in summary_payload["suites"]
     assert summary_payload["suites"]["host_matrix"]["total"] == 11
@@ -587,7 +587,7 @@ def test_validate_repository_enforces_skill_bom_description_scope_verification_a
     skill_md = tmp_path / "skills" / "daily-tasks" / "SKILL.md"
     long_desc = "x" * 1025
     skill_md.write_text(
-        f"---\nname: daily-tasks\nversion: 0.12.0\ndescription: {long_desc}\n---\n\n# Daily Tasks\n",
+        f"---\nname: daily-tasks\nversion: 0.13.0\ndescription: {long_desc}\n---\n\n# Daily Tasks\n",
         encoding="utf-8",
     )
     (tmp_path / "skills" / "daily-tasks" / "agents").mkdir()
