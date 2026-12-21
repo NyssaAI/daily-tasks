@@ -1,7 +1,7 @@
 # Latest plugin evaluation
 
 Generated from [matrix.json](matrix.json), [waza/skills/daily-tasks/eval.yaml](waza/skills/daily-tasks/eval.yaml), [waza/skills/daily-tasks/behavior.yaml](waza/skills/daily-tasks/behavior.yaml), and verified `.temp/evals/evidence/` receipts by `uv run python evals/report.py generate`.
-Candidate SHA-256: `3fbcef253aab90cd3d3340a2652041ad1ac49722a1779edea31700eadcf75094`. Suite revision: `0.13.0`.
+Candidate SHA-256: `e3eef540c8c941ba97480efda192f47693b342c662b1bc84e35d776358113a78`. Suite revision: `0.13.0`.
 
 A missing or failing required row blocks release. A consistent report does not imply release readiness.
 

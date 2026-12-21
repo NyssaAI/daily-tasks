@@ -60,7 +60,11 @@ def tree(directory: Path, prefix: str = "", exclude_private: bool = False) -> di
     for item in sorted(directory.iterdir(), key=lambda p: p.name):
         if item.name in {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}:
             continue
-        if exclude_private and (item.name in _EXCLUDED_DIRS or item.name in _EXCLUDED_PRIVATE_FILES or item.name.endswith(".egg-info")):
+        if exclude_private and (
+            item.name in _EXCLUDED_DIRS
+            or item.name in _EXCLUDED_PRIVATE_FILES
+            or item.name.endswith(".egg-info")
+        ):
             continue
         name = f"{prefix}{item.name}"
         if item.is_symlink():
