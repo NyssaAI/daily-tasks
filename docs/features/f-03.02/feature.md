@@ -59,4 +59,4 @@ Users and their AI assistants need a reliable local tool service that manages th
 - [F-00.03: Credential Privacy & Read-Only Communication Connections](../f-00.03/feature.md)
 - [F-02.01: Communication Correlation & Update Suggestions](../f-02.01/feature.md)
 - [F-02.02: Three-Screen Daily Planning & Day Assignment](../f-02.02/feature.md)
-- [F-03.01: Workflow Skill Routing & Host Bundle Distribution](../f-03.01/feature.md)
+- [F-03.01: Workflow Skill Routing & Host Package Distribution](../f-03.01/feature.md)

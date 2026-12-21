@@ -1,7 +1,7 @@
 ---
 id: F-01.01
 group: "01"
-status: implemented
+status: completed
 ---
 
 # F-01.01 Candidate Work Capture & Deduplication
@@ -54,5 +54,5 @@ Users need a safe way to gather potential action items from meeting notes, messa
 
 ## Dependencies
 
-- [F-00.01: Vault, Identity & Template Setup](../f-00.01/feature.md)
+- [F-00.01: Configure Personal Vault and Templates](../f-00.01/feature.md)
 - [F-00.02: Canonical Work Record Persistence & Non-Destructive Updates](../f-00.02/feature.md)

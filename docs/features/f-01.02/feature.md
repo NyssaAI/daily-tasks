@@ -1,10 +1,10 @@
 ---
 id: F-01.02
 group: "01"
-status: implemented
+status: completed
 ---
 
-# F-01.02 Project, Milestone, Task & Blocker Lifecycle Management
+# F-01.02 Update Canonical Work Record Lifecycles
 
 ## Summary
 
@@ -57,5 +57,5 @@ Users need structured records for projects, milestones, tasks, and external bloc
 
 ## Dependencies
 
-- [F-00.01: Vault, Identity & Template Setup](../f-00.01/feature.md)
+- [F-00.01: Configure Personal Vault and Templates](../f-00.01/feature.md)
 - [F-00.02: Canonical Work Record Persistence & Non-Destructive Updates](../f-00.02/feature.md)

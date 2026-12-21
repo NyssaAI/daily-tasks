@@ -27,6 +27,7 @@ _URI_SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]+:")
 _LEAK_RE = re.compile(r"C:[\\/]|D:[\\/]|\.codex/plugins/cache")
 _VERIFICATION_HEADING_RE = re.compile(r"^##\s+(?:\d+\.\s+)?Verification\b", re.MULTILINE)
 _TEST_FILE_RE = re.compile(r"^(?:test_.*\.py|.*_test\.py)$")
+_HARNESS_PLUGIN_DIR_RE = re.compile(r"^\.[a-z0-9][a-z0-9-]*-plugin$")
 
 _SCOPE_DIRECTIVE = "> [!IMPORTANT] Scope Directive"
 _CACHE_DIRS = frozenset({"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"})
@@ -88,10 +89,10 @@ _ALLOWED_ROOT_FILES = frozenset(
         "uv.lock",
     }
 )
-_ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
-_ALLOWED_DOCS_DIRS = frozenset({"concepts", "design", "features", "plans", "learnings", "specs"})
+_ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md"})
+_ALLOWED_DOCS_DIRS = frozenset({"brainstorms", "concepts", "design", "features", "guides", "learnings", "plans"})
 _RETIRED_SKILL_SUBDIRS = frozenset({"workflows", "rules", "schemas", "sub-agents", "agents"})
-_ALLOWED_TEST_DIRS = frozenset({"unit", "use_case", "e2e"})
+_ALLOWED_TEST_DIRS = frozenset({"unit", "use_case", "e2e", "fixtures"})
 _ALLOWED_TEST_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})
 _ALLOWED_EVALS_DIRS = frozenset({"waza", "tessl", "scenarios", "reports", "verifiers"})
 _DISALLOWED_EVALS_DIRS = frozenset({"suites", "evidence", "results", "attempts"})
@@ -178,7 +179,11 @@ def _validate_root_layout_and_gitattributes(root: Path, is_assembled: bool, erro
             elif item.name in _LOCAL_IDE_DIRS:
                 if not is_assembled and _is_git_tracked(root, item.name):
                     errors.append(f"Local IDE directory must not be tracked in Git: {item.name}/")
-            elif not is_assembled and item.name not in _ALLOWED_ROOT_DIRS:
+            elif (
+                not is_assembled
+                and item.name not in _ALLOWED_ROOT_DIRS
+                and not _HARNESS_PLUGIN_DIR_RE.match(item.name)
+            ):
                 errors.append(f"Unexpected non-canonical top-level directory at repo_root: {item.name}/")
         elif not is_assembled and item.name not in _ALLOWED_ROOT_FILES:
             errors.append(f"Unexpected loose file at repo_root: {item.name}")
@@ -247,11 +252,6 @@ def _validate_docs(root: Path, is_assembled: bool, errors: list[str]) -> None:
         elif item.is_dir() and item.name != "code-map" and item.name not in _ALLOWED_DOCS_DIRS:
             errors.append(f"Disallowed directory in docs/: docs/{item.name}/")
 
-    specs_dir = docs_dir / "specs"
-    if specs_dir.is_dir():
-        for spec_md in sorted(specs_dir.rglob("*.md")):
-            errors.append(f"Disallowed Markdown file in docs/specs/: {spec_md.relative_to(root).as_posix()}")
-
     for md_path in sorted(docs_dir.rglob("*.md")):
         rel_md = md_path.relative_to(root).as_posix()
         md_content = md_path.read_text(encoding="utf-8")
@@ -273,7 +273,8 @@ def _validate_test_isolation(root: Path, errors: list[str]) -> None:
             elif item.is_dir() and item.name not in _ALLOWED_TEST_DIRS and item.name not in _CACHE_DIRS:
                 if not item.name.startswith("."):
                     errors.append(
-                        f"Non-canonical test subdirectory: test/{item.name}/; expected unit/, use_case/, or e2e/"
+                        f"Non-canonical test subdirectory: test/{item.name}/; "
+                        "expected unit/, use_case/, e2e/, or fixtures/"
                     )
 
     for sub_name in ("src", "skills", "scripts", "harness-adapters"):

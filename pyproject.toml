@@ -34,7 +34,7 @@ packages = ["src/daily_tasks"]
 [tool.pytest.ini_options]
 testpaths = ["test/unit", "test/use_case"]
 pythonpath = ["src"]
-addopts = "-p no:cacheprovider"
+addopts = "-p no:cacheprovider --basetemp=.temp/tests"
 
 [tool.ruff]
 line-length = 120

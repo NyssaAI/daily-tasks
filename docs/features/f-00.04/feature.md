@@ -1,7 +1,7 @@
 ---
 id: F-00.04
 group: "00"
-status: implemented
+status: completed
 ---
 
 # F-00.04 Existing Assistant Connection Discovery & Bounded Lookback Retrieval
@@ -61,5 +61,5 @@ Users who already have their email or team chat connected in their AI assistant 
 
 ## Dependencies
 
-- [F-00.01: Vault, Identity & Template Setup](../f-00.01/feature.md)
+- [F-00.01: Configure Personal Vault and Templates](../f-00.01/feature.md)
 - [F-00.03: Credential Privacy & Read-Only Communication Connections](../f-00.03/feature.md)

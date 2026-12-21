@@ -26,7 +26,7 @@ A Daily Plan is a dated, editable document (`YYYY.MM.DD-daily-plan.md`) that cap
 
 ## Participating Features
 
-- [F-00.01: Vault, Identity & Template Setup](../features/f-00.01/feature.md) — configures the user's local timezone and daily plan template.
+- [F-00.01: Configure Personal Vault and Templates](../features/f-00.01/feature.md) — configures the user's local timezone and daily plan template.
 - [F-00.02: Canonical Work Record Persistence & Non-Destructive Updates](../features/f-00.02/feature.md) — reads prior daily plans and writes the confirmed daily plan document.
 - [F-02.02: Three-Screen Daily Planning & Day Assignment](../features/f-02.02/feature.md) — displays carried-forward selections, assigns tasks and blockers to today or future days, and confirms the daily plan.
 - [F-02.03: Anytime Check-In & Manual Edit Reconciliation](../features/f-02.03/feature.md) — opens or creates today's local-day plan with carry-forward and reconciles manual daily plan edits.

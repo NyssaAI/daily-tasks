@@ -1,7 +1,7 @@
 ---
 id: F-02.03
 group: "02"
-status: implemented
+status: completed
 ---
 
 # F-02.03 Anytime Check-In & Manual Edit Reconciliation
@@ -56,4 +56,4 @@ Users need the freedom to check boxes or edit project and daily plan files direc
 
 - [F-00.02: Canonical Work Record Persistence & Non-Destructive Updates](../f-00.02/feature.md)
 - [F-01.01: Candidate Work Capture & Deduplication](../f-01.01/feature.md)
-- [F-01.02: Project, Milestone, Task & Blocker Lifecycle Management](../f-01.02/feature.md)
+- [F-01.02: Update Canonical Work Record Lifecycles](../f-01.02/feature.md)

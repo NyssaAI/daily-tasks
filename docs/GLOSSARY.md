@@ -1,6 +1,7 @@
 # Daily Tasks Ubiquitous Language Glossary
 
-Authoritative bounded-context lexicon for `daily-tasks` (`REPO-GOVERNANCE`, `ARCH-NAME`). Domain concepts and macro-flows live in [`docs/concepts/`](concepts/) and versioned JSON contracts in [`docs/specs/`](specs/).
+> [!IMPORTANT] Scope Directive
+> Authoritative bounded-context lexicon for `daily-tasks` (`REPO-GOVERNANCE`, `ARCH-NAME`). Owns canonical terms, code symbols, and banned synonyms across `docs/`, `skills/`, and `src/`. Domain concepts and macro-flows live in [`docs/concepts/`](concepts/), and JSON contract fixtures live in `test/fixtures/`.
 
 ## 1. Canonical Three-Scope Model & Packaging
 

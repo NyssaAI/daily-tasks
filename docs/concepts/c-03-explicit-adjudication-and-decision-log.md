@@ -26,7 +26,8 @@ Daily Tasks enforces a strict boundary between candidate proposals and accepted 
 
 ## Participating Features
 
+- [F-00.04: Existing Assistant Connection Discovery & Bounded Lookback Retrieval](../features/f-00.04/feature.md) — ensures messages fetched through existing assistant connections produce the same numbered, source-cited candidate suggestions requiring explicit user adjudication.
 - [F-01.01: Candidate Work Capture & Deduplication](../features/f-01.01/feature.md) — holds extracted action items as candidates until the user explicitly accepts them individually or in a batch.
-- [F-01.02: Project, Milestone, Task & Blocker Lifecycle Management](../features/f-01.02/feature.md) — validates state changes and completion rules before applying adjudicated record mutations.
+- [F-01.02: Update Canonical Work Record Lifecycles](../features/f-01.02/feature.md) — validates state changes and completion rules before applying adjudicated record mutations.
 - [F-02.01: Communication Correlation & Update Suggestions](../features/f-02.01/feature.md) — generates numbered, source-cited suggestions in the pending buffer without auto-applying them.
 - [F-02.02: Three-Screen Daily Planning & Day Assignment](../features/f-02.02/feature.md) — adjudicates suggestions, executes numbered planning operations, and appends entries to the decision log.

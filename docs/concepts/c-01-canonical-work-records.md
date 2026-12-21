@@ -27,7 +27,7 @@ All personal and delegated commitments in Daily Tasks are represented as canonic
 
 ## Participating Features
 
-- [F-00.01: Vault, Identity & Template Setup](../features/f-00.01/feature.md) — establishes vault roots and customizable document templates for each record kind.
+- [F-00.01: Configure Personal Vault and Templates](../features/f-00.01/feature.md) — establishes vault roots and customizable document templates for each record kind.
 - [F-00.02: Canonical Work Record Persistence & Non-Destructive Updates](../features/f-00.02/feature.md) — parses and non-destructively writes Project, Milestone, Task, and Blocker records without losing user edits.
-- [F-01.02: Project, Milestone, Task & Blocker Lifecycle Management](../features/f-01.02/feature.md) — creates records and enforces status, Definition of Done, delegation, and blocker completion rules.
+- [F-01.02: Update Canonical Work Record Lifecycles](../features/f-01.02/feature.md) — creates records and enforces status, Definition of Done, delegation, and blocker completion rules.
 - [F-02.03: Anytime Check-In & Manual Edit Reconciliation](../features/f-02.03/feature.md) — reconciles manual checkbox and text edits in canonical records against daily plan views.

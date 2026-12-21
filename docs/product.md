@@ -132,6 +132,11 @@ Foundational domain concepts and end-to-end macro-flows are maintained in `docs/
 
 The feature catalog and detailed feature guides are maintained in [features.md](features.md) and `docs/features/`.
 
-## Tech Stack
+## Architecture & Runtime Constraints
 
-Runtime, framework, persistence, tooling, and environment choices are maintained separately in [tech-stack.md](tech-stack.md).
+- **Runtime & Packaging**: Python `>=3.12` managed via `uv` and `hatchling`, exposing the stdio JSON-RPC 2.0 MCP server (`daily-tasks-mcp`) alongside the encapsulated `skills/daily-tasks/` facade and tracked `harness-adapter` manifests.
+- **Zero Server-Side LLM Calls**: The Python MCP server is 100% deterministic (`asyncio` state machine and regex/token pre-matching) and requires no server-side LLM API keys; no `langgraph` or `dspy` runtime is used.
+- **Strict Validation & Result Contracts**: Immutable domain records and boundary payloads use Pydantic `>=2.10` (`pydantic.dataclasses` with `UUID7`, RFC 8259 JSON compliance, and `RecordKind` discrimination) paired with explicit `Result[T, Error]` (`nyssa-ai-result`) error handling.
+- **Pure Stdout & Masked Secrets**: Structured diagnostic logs (`nyssa-ai-logging`) write strictly to `sys.stderr` so `sys.stdout` stays pure for MCP JSON-RPC frames. Credentials and OAuth tokens are managed through `nyssa-ai-configuration` (`KeyringInMemory` secret holding and sensitive field masking).
+- **Non-Destructive Markdown Preservation**: All record mutations preserve unrelated lines, whitespace, user notes, and comments byte-for-byte via the CST engine, writing to disk only after explicit user adjudication.
+- **Three-Scope Path Isolation**: Canonical Markdown records live in `vault_root` with zero `.nyssa-ai/` files; configuration layers `Global` (`~/.nyssa-ai/`) to `Project` (`<repo_root>/.nyssa-ai/`); mutable operational state (`fetch-cursors.json`, `suggestions.json`, `decision-log.json`, `sessions/`, `backups/`, opt-in `usage/events.jsonl`, and `.venv/`) lives strictly in `runtime_root` (resolved via `--runtime-root` -> `NYSSA_RUNTIME_ROOT` -> persona `cwd` with `SOUL.md` + `IDENTITY.md` -> configured `runtimeRoot` / `~/.nyssa-ai/daily-tasks/runtime/`, never inside `repo_root` or `vault_root`).

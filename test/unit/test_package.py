@@ -450,6 +450,7 @@ def test_validate_repository_rejects_self_loaded_roots_loose_files_and_bad_gitat
 
     (tmp_path / ".agents").mkdir()
     (tmp_path / ".hermes").mkdir()
+    (tmp_path / ".opencode-plugin").mkdir()
     (tmp_path / "adapters").mkdir()
     (tmp_path / "artifacts").mkdir()
     (tmp_path / "unexpected-top-dir").mkdir()
@@ -459,6 +460,7 @@ def test_validate_repository_rejects_self_loaded_roots_loose_files_and_bad_gitat
     errors = validate_mod.validate_repository(tmp_path)
     assert any(".agents/" in err for err in errors)
     assert any(".hermes/" in err for err in errors)
+    assert not any(".opencode-plugin/" in err for err in errors)
     assert any("Retired adapters/" in err for err in errors)
     assert any("Retired artifacts/" in err for err in errors)
     assert any("unexpected-top-dir/" in err for err in errors)
@@ -492,10 +494,12 @@ def test_validate_repository_enforces_docs_lockdown_codegraph_gitignore_and_link
         encoding="utf-8",
     )
     (tmp_path / "docs" / "roadmap.md").write_text("# Disallowed\n", encoding="utf-8")
+    (tmp_path / "docs" / "tech-stack.md").write_text("# Retired\n", encoding="utf-8")
     (tmp_path / "docs" / "reviews").mkdir()
+    (tmp_path / "docs" / "diagrams").mkdir()
+    (tmp_path / "docs" / "specs").mkdir()
     (tmp_path / "docs" / "code-map").mkdir()
     (tmp_path / "docs" / "code-map" / "codegraph.db").write_bytes(b"sqlite")
-    (tmp_path / "docs" / "specs" / "prose.md").write_text("# Not JSON\n", encoding="utf-8")
     (tmp_path / ".gitignore").write_text(".temp/\ndocs/\n!docs/code-map/codegraph.db\n", encoding="utf-8")
     (tmp_path / "src").mkdir()
 
@@ -506,8 +510,10 @@ def test_validate_repository_enforces_docs_lockdown_codegraph_gitignore_and_link
     assert not any("missing-inline.md" in err for err in errors)
     assert not any("missing-fenced.md" in err for err in errors)
     assert any("docs/roadmap.md" in err for err in errors)
+    assert any("docs/tech-stack.md" in err for err in errors)
     assert any("docs/reviews/" in err for err in errors)
-    assert any("docs/specs/prose.md" in err for err in errors)
+    assert any("docs/diagrams/" in err for err in errors)
+    assert any("docs/specs/" in err for err in errors)
     assert any(".gitignore must not ignore docs/" in err for err in errors)
     assert any(".gitignore must never whitelist CodeGraph databases" in err for err in errors)
     assert any("Retired docs/code-map/ directory must not exist" in err for err in errors)
@@ -520,6 +526,7 @@ def test_validate_repository_enforces_test_isolation(tmp_path: Path) -> None:
     (tmp_path / "test" / "unit").mkdir(parents=True)
     (tmp_path / "test" / "use_case").mkdir(parents=True)
     (tmp_path / "test" / "e2e").mkdir(parents=True)
+    (tmp_path / "test" / "fixtures").mkdir(parents=True)
     (tmp_path / "test" / "unit" / "test_ok.py").write_text(
         "def test_ok() -> None:\n    assert True\n",
         encoding="utf-8",
