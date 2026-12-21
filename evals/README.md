@@ -21,7 +21,7 @@
 ### Near-neighbor negative boundary tasks (7)
 
 - [`out-of-scope.yaml`](waza/skills/daily-tasks/tasks/out-of-scope.yaml): Calendar time-slot blocking and duration estimation (`9:00 AM`–`5:00 PM` 30-minute blocks).
-- [`capture-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/capture-out-of-scope.yaml): Filing reference notes into a PARA vault's `3-resources` folder and repairing MOC links (`para-vault` boundary).
+- [`capture-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/capture-out-of-scope.yaml): Filing reference notes into a PARA vault's `3-resources` folder and repairing MOC links (`manage-vault` boundary).
 - [`checkin-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/checkin-out-of-scope.yaml): Babysitting an open GitHub pull request and resolving CI checks (`ce-babysit-pr` boundary).
 - [`plan-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/plan-out-of-scope.yaml): Sequencing a Q4 product feature roadmap and fitting 25-minute Pomodoro timer intervals (`plan-product` / time-fitting boundary).
 - [`records-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/records-out-of-scope.yaml): Safely renaming a repository directory and repairing broken file paths (`manage-file-operations` boundary).

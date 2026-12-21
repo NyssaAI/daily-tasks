@@ -89,7 +89,7 @@ _ALLOWED_ROOT_FILES = frozenset(
     }
 )
 _ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
-_ALLOWED_DOCS_DIRS = frozenset({"concepts", "features", "plans", "learnings", "specs"})
+_ALLOWED_DOCS_DIRS = frozenset({"concepts", "design", "features", "plans", "learnings", "specs"})
 _RETIRED_SKILL_SUBDIRS = frozenset({"workflows", "rules", "schemas", "sub-agents", "agents"})
 _ALLOWED_TEST_DIRS = frozenset({"unit", "use_case", "e2e"})
 _ALLOWED_TEST_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})

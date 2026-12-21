@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "preset": "para",
+  "conventions": {
+    "folderCase": "kebab-case",
+    "timeBoundFolderPattern": "YYYY.MM.DD-<slug>",
+    "nonKebabDiagnostic": "warn-and-offer-fix",
+    "singleWorkingHome": true,
+    "ignoredDotDirs": [".temp", ".git", ".obsidian", ".trash"]
+  },
+  "roles": {
+    "inbox": "inbox",
+    "projects": "projects",
+    "dailyPlans": "daily-plans",
+    "templates": "templates",
+    "glossary": "glossary",
+    "archives": "archives",
+    "people": "people",
+    "organization": "organization",
+    "meetings": "meetings",
+    "email": "email",
+    "calendar": "calendar",
+    "decisions": "decisions"
+  },
+  "triagePolicy": {
+    "onAmbiguous": "hold-in-inbox",
+    "autoCreateTopicFolders": "confirm"
+  },
+  "folders": [
+    {
+      "id": "inbox",
+      "parentId": null,
+      "segment": "0-inbox",
+      "nodeKind": "static",
+      "order": 0,
+      "required": true,
+      "moc": false,
+      "purpose": "Unprocessed captures awaiting classification or missing context."
+    },
+    {
+      "id": "projects",
+      "parentId": null,
+      "segment": "1-projects",
+      "nodeKind": "static",
+      "order": 10,
+      "required": true,
+      "moc": false,
+      "purpose": "Active finite efforts with a concrete outcome and completion point."
+    },
+    {
+      "id": "project-folder",
+      "parentId": "projects",
+      "segmentPattern": "YYYY.MM.DD-<slug>",
+      "nodeKind": "dated-topic",
+      "order": 10,
+      "required": false,
+      "moc": false,
+      "indexFile": "project-index.md",
+      "purpose": "Time-bound project container named with its true creation date."
+    },
+    {
+      "id": "areas",
+      "parentId": null,
+      "segment": "2-areas",
+      "nodeKind": "static",
+      "order": 20,
+      "required": true,
+      "moc": false,
+      "purpose": "Ongoing responsibilities maintained over time without a fixed end date."
+    },
+    {
+      "id": "calendar",
+      "parentId": "areas",
+      "segment": "calendar",
+      "nodeKind": "static",
+      "order": 10,
+      "required": true,
+      "purpose": "Weekly calendar summaries and preserved .ics event snapshots.",
+      "preserveRawBytes": true
+    },
+    {
+      "id": "daily-plans",
+      "parentId": "areas",
+      "segment": "daily-plans",
+      "nodeKind": "static",
+      "order": 20,
+      "required": true,
+      "moc": false,
+      "fileNamingPattern": "YYYY.MM.DD-daily-plan.md",
+      "purpose": "Daily task selections and rollover plans managed by daily-tasks."
+    },
+    {
+      "id": "decisions",
+      "parentId": "areas",
+      "segment": "decisions",
+      "nodeKind": "static",
+      "order": 30,
+      "required": true,
+      "fileNamingPattern": "YYYY.MM.DD-<slug>.md",
+      "purpose": "Dated architectural, operational, and personal decision records."
+    },
+    {
+      "id": "email",
+      "parentId": "areas",
+      "segment": "email",
+      "nodeKind": "static",
+      "order": 40,
+      "required": true,
+      "purpose": "Daily email summaries and preserved .eml thread records.",
+      "preserveRawBytes": true
+    },
+    {
+      "id": "meetings",
+      "parentId": "areas",
+      "segment": "meetings",
+      "nodeKind": "static",
+      "order": 50,
+      "required": true,
+      "purpose": "Dated meeting notes and preserved transcripts."
+    },
+    {
+      "id": "resources",
+      "parentId": null,
+      "segment": "3-resources",
+      "nodeKind": "static",
+      "order": 30,
+      "required": true,
+      "moc": false,
+      "purpose": "Reusable reference topics, standards, people dossiers, and templates."
+    },
+    {
+      "id": "glossary",
+      "parentId": "resources",
+      "segment": "glossary",
+      "nodeKind": "static",
+      "order": 10,
+      "required": true,
+      "moc": false,
+      "indexFile": "glossary.md",
+      "purpose": "Authoritative Ubiquitous Language glossary table and atomic term notes."
+    },
+    {
+      "id": "goals",
+      "parentId": "resources",
+      "segment": "goals",
+      "nodeKind": "static",
+      "order": 20,
+      "required": true,
+      "purpose": "Long-term goals, quarterly objectives, and review reflections."
+    },
+    {
+      "id": "organization",
+      "parentId": "resources",
+      "segment": "organization",
+      "nodeKind": "static",
+      "order": 30,
+      "required": true,
+      "purpose": "Organization hierarchy and unit index notes."
+    },
+    {
+      "id": "people",
+      "parentId": "resources",
+      "segment": "people",
+      "nodeKind": "static",
+      "order": 40,
+      "required": true,
+      "allowL1Split": false,
+      "purpose": "People dossiers and optional per-person supporting folders."
+    },
+    {
+      "id": "rules",
+      "parentId": "resources",
+      "segment": "rules",
+      "nodeKind": "static",
+      "order": 50,
+      "required": true,
+      "purpose": "Operating rules, conventions, and reusable checklists."
+    },
+    {
+      "id": "templates",
+      "parentId": "resources",
+      "segment": "templates",
+      "nodeKind": "static",
+      "order": 60,
+      "required": true,
+      "moc": false,
+      "purpose": "Reusable Markdown and document templates."
+    },
+    {
+      "id": "archives",
+      "parentId": null,
+      "segment": "4-archives",
+      "nodeKind": "static",
+      "order": 40,
+      "required": true,
+      "moc": false,
+      "purpose": "Inactive projects, notes, and preserved records retained for history."
+    }
+  ]
+}

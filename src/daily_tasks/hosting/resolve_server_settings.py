@@ -20,9 +20,15 @@ from daily_tasks.hosting.profile_store import ProfileStore
 from daily_tasks.hosting.record_usage_event import extract_telemetry_enabled
 from daily_tasks.hosting.resolve_runtime_root import is_agent_runtime_root, resolve_runtime_root
 from daily_tasks.hosting.types import ServerOverrides, ServerSettings
+from daily_tasks.hosting.vault_layout_resolver import (
+    PARA_DAILY_PLANS_RELATIVE,
+    PARA_PROJECTS_ROOT,
+    VaultRegistry,
+    resolve_vault_layout,
+)
 
-DEFAULT_PROJECTS_ROOT: Final = "1-projects"
-DEFAULT_DAILY_PLANS_RELATIVE: Final = "2-areas/daily-plans"
+DEFAULT_PROJECTS_ROOT: Final = PARA_PROJECTS_ROOT
+DEFAULT_DAILY_PLANS_RELATIVE: Final = PARA_DAILY_PLANS_RELATIVE
 _DEFAULT_LOOKBACK_DAYS: Final = 7
 _DEFAULT_OVERRIDES: Final = ServerOverrides()
 
@@ -77,12 +83,18 @@ def _resolve_lookback_days(profile: Mapping[str, JsonValue], explicit: int | Non
 
 
 def resolve_default_vault_root(config_dir: Path | None = None, repo_root: Path | None = None) -> Result[Path | None]:
-    """Read `defaultVaultRoot` (or `vaultRoot`) across `user_home` -> `repo_root` Schema Version 2 `config.json`."""
-    store = ProfileStore(config_dir=config_dir, repo_root=repo_root)
-    layered = store.read_layered()
-    if not layered.ok:
-        return fail(layered.message, layered.category)
-    raw_vault = _extract_text(layered.value, "defaultVaultRoot") or _extract_text(layered.value, "vaultRoot")
+    """Read `defaultVaultRoot` across Project/Global `vaults.json` and Schema Version 2 `config.json`."""
+    registry = VaultRegistry(config_dir=config_dir, repo_root=repo_root)
+    reg_default = registry.read_default_vault_root()
+    if not reg_default.ok:
+        return fail(reg_default.message, reg_default.category)
+    raw_vault = reg_default.value
+    if raw_vault is None:
+        store = ProfileStore(config_dir=config_dir, repo_root=repo_root)
+        layered = store.read_layered()
+        if not layered.ok:
+            return fail(layered.message, layered.category)
+        raw_vault = _extract_text(layered.value, "defaultVaultRoot") or _extract_text(layered.value, "vaultRoot")
     if raw_vault is None:
         return ok(None)
     candidate = Path(raw_vault).expanduser()
@@ -158,15 +170,21 @@ def resolve_server_settings(
         overrides.telemetry_enabled if overrides.telemetry_enabled is not None else telemetry_res.value
     )
 
-    projects_raw = overrides.projects_root or _extract_text(profile, "projectsRoot") or DEFAULT_PROJECTS_ROOT
-    daily_plans_raw = (
-        overrides.daily_plans_root or _extract_text(profile, "dailyPlansRelative") or DEFAULT_DAILY_PLANS_RELATIVE
+    layout_res = resolve_vault_layout(
+        resolved_vault,
+        config_dir=store.user_dir,
+        repo_root=overrides.repo_root,
+        profile=profile,
+        explicit_projects=overrides.projects_root,
+        explicit_plans=overrides.daily_plans_root,
     )
+    if not layout_res.ok:
+        return fail(layout_res.message, layout_res.category)
 
-    projects_result = _resolve_projects_root(resolved_vault, projects_raw)
+    projects_result = _resolve_projects_root(resolved_vault, layout_res.value.roles.projects_root)
     if not projects_result.ok:
         return fail(projects_result.message, projects_result.category)
-    plans_result = _resolve_daily_plans_root(resolved_vault, daily_plans_raw)
+    plans_result = _resolve_daily_plans_root(resolved_vault, layout_res.value.roles.daily_plans_relative)
     if not plans_result.ok:
         return fail(plans_result.message, plans_result.category)
 

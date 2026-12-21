@@ -19,6 +19,8 @@ from typing import Final, TextIO
 from daily_tasks.hosting.compose_mcp_server import compose_mcp_server
 from daily_tasks.hosting.new_uuid7 import new_uuid7
 from daily_tasks.hosting.resolve_runtime_root import RUNTIME_ROOT_ENV_VAR, is_agent_runtime_root
+from daily_tasks.hosting.setup_doctor_web import SetupDoctorWebServer
+from daily_tasks.hosting.setup_tools import SetupTools
 from daily_tasks.hosting.types import ServerOverrides
 from daily_tasks.logging_setup import logging_setup
 from daily_tasks.transports.mcp.serve_stdio import serve_stdio
@@ -108,6 +110,39 @@ def cli(
         config_dir=resolved_config_dir,
     )
     resolved_version = _version()
+    out_stream = stdout or sys.stdout
+    if args.command in {"doctor", "chat"}:
+        setup_tools = SetupTools(overrides=overrides, clock=_utc_now, plugin_version=resolved_version)
+        status = setup_tools.setup_status(default_vault.as_posix() if default_vault is not None else None)
+        if args.json:
+            out_stream.write(json.dumps(status, indent=2, ensure_ascii=False) + "\n")
+        else:
+            payload = status.get("payload")
+            summary = payload.get("chat_summary_markdown") if isinstance(payload, dict) else None
+            out_stream.write(str(summary) if isinstance(summary, str) else json.dumps(status, indent=2) + "\n")
+        return 0 if status.get("status") == "ok" else 2
+
+    if args.command == "web":
+        setup_tools = SetupTools(overrides=overrides, clock=_utc_now, plugin_version=resolved_version)
+        web_server = SetupDoctorWebServer(
+            setup_tools,
+            overrides,
+            resolved_version,
+            _utc_now,
+            port=args.port,
+            vault_root=default_vault.as_posix() if default_vault is not None else None,
+        )
+        web_server.start()
+        out_stream.write(json.dumps({"url": web_server.url, "host": web_server.host, "port": web_server.port}) + "\n")
+        out_stream.flush()
+        try:
+            (stdin or sys.stdin).read()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            web_server.stop()
+        return 0
+
     server = compose_mcp_server(
         overrides=overrides,
         version=resolved_version,
@@ -116,7 +151,7 @@ def cli(
         environ=env,
     )
     _LOGGER.info("server started", extra={"operation": "mcp.start", "fields": {"version": resolved_version}})
-    return asyncio.run(serve_stdio(server, stdin or sys.stdin, stdout or sys.stdout))
+    return asyncio.run(serve_stdio(server, stdin or sys.stdin, out_stream))
 
 
 main: Final = cli
@@ -125,12 +160,19 @@ main: Final = cli
 
 def _parser(environ: Mapping[str, str]) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="daily-tasks-mcp", description=__doc__)
+    parser.add_argument(
+        "command",
+        nargs="?",
+        choices=("doctor", "chat", "web"),
+        default=None,
+        help="optional interactive Setup & Doctor mode (omit to run the MCP stdio server)",
+    )
     parser.add_argument("--vault-root", default=environ.get("DAILY_TASKS_VAULT_ROOT"))
     parser.add_argument("--runtime-root", default=environ.get(RUNTIME_ROOT_ENV_VAR))
     parser.add_argument("--repo-root", default=environ.get("DAILY_TASKS_REPO_ROOT"))
-    parser.add_argument("--projects-root", default=None, help="absolute or vault-relative (default: 1-projects)")
+    parser.add_argument("--projects-root", default=None, help="absolute or vault-relative (default: preset-driven)")
     parser.add_argument(
-        "--daily-plans-root", default=None, help="absolute or vault-relative (default: 2-areas/daily-plans)"
+        "--daily-plans-root", default=None, help="absolute or vault-relative (default: preset-driven)"
     )
     parser.add_argument("--user-email", default=environ.get("DAILY_TASKS_USER_EMAIL"))
     parser.add_argument("--user-name", default=environ.get("DAILY_TASKS_USER_NAME"))
@@ -147,6 +189,8 @@ def _parser(environ: Mapping[str, str]) -> argparse.ArgumentParser:
         default=str(Path.home() / ".nyssa-ai" / "daily-tasks"),
         help="user profile and secret configuration directory (default: ~/.nyssa-ai/daily-tasks)",
     )
+    parser.add_argument("--port", type=int, default=0, help="loopback TCP port for 'web' mode (default: 0)")
+    parser.add_argument("--json", action="store_true", help="emit JSON output for 'doctor' or 'chat' mode")
     return parser
 
 

@@ -24,20 +24,20 @@ Daily Tasks is a Python Hybrid Plugin (encapsulated agent skill facade + MCP ser
   - Read-only Gmail (`CommunicationClientGmail` with OAuth 2.0 `gmail.readonly` scope), read-only Slack (`CommunicationClientSlack`), and host-delegated communication pass-through (`daily_tasks_get_fetch_window` + `daily_tasks_start_session(messages=...)`) behind `CommunicationClient`, sharing `<runtime_root>/fetch-cursors.json` and a configurable `initial_lookback_days` setting (defaulting to `7` days on the first pull).
 - **Harness Adapters & Staged Bundles**: Tracked root `harness-adapter` manifests (`.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `.mcp.json`, `mcp.json`, `harness-adapters/hermes/`) and gitignored staged bundles (`.temp/dist/portable`, `.temp/dist/cowork`, `.temp/dist/antigravity`, `.temp/dist/hermes`).
 
-## 5-Root Persistence & Artifacts
+## Three-Scope Persistence & Artifacts
 
-- **Canonical Work Records (`vault_root`)**: Obsidian/PARA-compatible or plain-folder Markdown files with YAML scalar frontmatter (`state:`), wiki-links, and hidden HTML comment IDs (`<!-- id: UUIDv7 -->`, `<!-- ref: UUIDv7 -->`), containing zero `.nyssa-ai/` files:
-  - Projects: `1-projects/YYYY.MM.DD-<slug>/project-index.md`
-  - Milestones: `1-projects/YYYY.MM.DD-<slug>/mN-<slug>/mN-<slug>.md`
-  - Tasks: `1-projects/YYYY.MM.DD-<slug>/mN-<slug>/tN-<slug>.md`
-  - Blockers: `1-projects/YYYY.MM.DD-<slug>/blockers/bN-<slug>.md`
-  - Daily Plans: `2-areas/daily-plans/YYYY.MM.DD-daily-plan.md`
-- **Configuration (`user_home` -> `repo_root`)**:
-  - User configuration & OAuth/vault credentials: `~/.nyssa-ai/daily-tasks/` (`config.json` with per-vault `"vaults"` map and optional `"telemetry": {"enabled": false}`, plus read-only legacy fallback to `profile.json`)
-  - Optional repo configuration: `<repo_root>/.nyssa-ai/daily-tasks/config.json`
+- **Canonical Work Records (`vault_root`)**: Obsidian/PARA-compatible or plain-folder Markdown files with YAML scalar frontmatter (`state:`), wiki-links, and hidden HTML comment IDs (`<!-- id: UUIDv7 -->`, `<!-- ref: UUIDv7 -->`), containing zero `.nyssa-ai/` files (PARA preset uses `1-projects/` and `2-areas/daily-plans/`; standard non-PARA preset uses `projects/` and `daily-plans/`):
+  - Projects: `<projectsRoot>/YYYY.MM.DD-<slug>/project-index.md`
+  - Milestones: `<projectsRoot>/YYYY.MM.DD-<slug>/mN-<slug>/mN-<slug>.md`
+  - Tasks: `<projectsRoot>/YYYY.MM.DD-<slug>/mN-<slug>/tN-<slug>.md`
+  - Blockers: `<projectsRoot>/YYYY.MM.DD-<slug>/blockers/bN-<slug>.md`
+  - Daily Plans: `<dailyPlansRelative>/YYYY.MM.DD-daily-plan.md`
+- **Configuration (`Global` -> `Project`)**:
+  - Global configuration, shared vault registry, and OAuth/vault credentials: `~/.nyssa-ai/config-manifest.json`, `~/.nyssa-ai/shared/vaults.json`, and `~/.nyssa-ai/daily-tasks/config.json` (with read-only legacy fallback to `profile.json`)
+  - Optional Project configuration: `<repo_root>/.nyssa-ai/vaults.json` and `<repo_root>/.nyssa-ai/daily-tasks/config.json`
 - **Mutable Operational State (`runtime_root`)**:
-  - Resolved via `--runtime-root` -> `NYSSA_RUNTIME_ROOT` -> `<cwd>/.nyssa-ai/daily-tasks/runtime/` (`SOUL.md` + `IDENTITY.md`) -> configured `runtimeRoot` / `<repo_root>/.nyssa-ai/daily-tasks/runtime/` / `~/.nyssa-ai/daily-tasks/runtime/`
-  - Holds `fetch-cursors.json`, `suggestions.json`, `decision-log.json`, `sessions/YYYY.MM.DD.json`, opt-in `usage/events.jsonl` (only when `telemetry.enabled: true`), `.venv/`, and `.temp/`
+  - Resolved via `--runtime-root` -> `NYSSA_RUNTIME_ROOT` -> `<cwd>/.nyssa-ai/daily-tasks/runtime/` (`SOUL.md` + `IDENTITY.md`) -> configured `runtimeRoot` / `~/.nyssa-ai/daily-tasks/runtime/` (never inside `repo_root` or `vault_root`)
+  - Holds `fetch-cursors.json`, `suggestions.json`, `decision-log.json`, `sessions/YYYY.MM.DD.json`, rollback `backups/`, opt-in `usage/events.jsonl` (only when `telemetry.enabled: true`), `.venv/`, and `.temp/`
 
 ## Tooling
 

@@ -5,7 +5,8 @@ Public interface:
 +-- SECRET_TOOL_DEFINITIONS
 +-- SETUP_STATUS_TOOL
 +-- SETUP_TOOL_DEFINITIONS
-`-- TOOL_DEFINITIONS
++-- TOOL_DEFINITIONS
+`-- WEB_CONFIG_TOOL
 """
 
 from typing import Final
@@ -15,6 +16,7 @@ from pydantic import JsonValue
 SECRET_TOOL: Final = "daily_tasks_capture_secret"
 SETUP_STATUS_TOOL: Final = "daily_tasks_setup_status"
 CONFIGURE_VAULT_TOOL: Final = "daily_tasks_configure_vault"
+WEB_CONFIG_TOOL: Final = "daily_tasks_web_config"
 
 _SESSION_ID: Final[dict[str, JsonValue]] = {"type": "string", "description": "session_id from start_session"}
 _VAULT_ROOT: Final[dict[str, JsonValue]] = {
@@ -255,6 +257,28 @@ SETUP_TOOL_DEFINITIONS: Final[tuple[dict[str, JsonValue], ...]] = (
                 },
             },
             "required": ["confirmed"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": WEB_CONFIG_TOOL,
+        "description": "Start, inspect, or stop the loopback-only (127.0.0.1) Daily Tasks Setup & Doctor Local "
+        "Web Console protected by X-Nyssa-Token CSRF verification and rollback backups.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["start", "status", "stop"],
+                    "description": "Lifecycle action for the loopback Local Web Console",
+                },
+                "vault_root": _VAULT_ROOT,
+                "port": {
+                    "type": "integer",
+                    "description": "Optional loopback TCP port (default: 0 for ephemeral OS-assigned port)",
+                },
+            },
+            "required": ["action"],
             "additionalProperties": False,
         },
     },

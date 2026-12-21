@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nyssa.ai/schemas/vault-schema.schema.json",
+  "title": "NyssaAI Spanning-Tree Vault Folder Schema",
+  "description": "Declarative rooted spanning-tree schema describing a user's Vault Scope (vault_root) conventions, cross-plugin roles, navigation/MOC policies, and triage metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "preset", "conventions", "roles", "folders"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "preset": {
+      "type": "string",
+      "enum": ["para", "standard", "custom"]
+    },
+    "conventions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["folderCase", "timeBoundFolderPattern", "nonKebabDiagnostic", "singleWorkingHome"],
+      "properties": {
+        "folderCase": {
+          "type": "string",
+          "const": "kebab-case"
+        },
+        "timeBoundFolderPattern": {
+          "type": "string",
+          "const": "YYYY.MM.DD-<slug>"
+        },
+        "nonKebabDiagnostic": {
+          "type": "string",
+          "enum": ["warn-and-offer-fix", "warn", "error"]
+        },
+        "singleWorkingHome": {
+          "type": "boolean",
+          "default": true
+        },
+        "ignoredDotDirs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [".temp", ".git", ".obsidian", ".trash"]
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "null"] },
+      "required": ["inbox", "projects", "dailyPlans", "templates", "glossary", "archives"],
+      "properties": {
+        "inbox": { "type": ["string", "null"] },
+        "projects": { "type": ["string", "null"] },
+        "dailyPlans": { "type": ["string", "null"] },
+        "templates": { "type": ["string", "null"] },
+        "glossary": { "type": ["string", "null"] },
+        "archives": { "type": ["string", "null"] },
+        "people": { "type": ["string", "null"] },
+        "organization": { "type": ["string", "null"] },
+        "meetings": { "type": ["string", "null"] },
+        "email": { "type": ["string", "null"] },
+        "calendar": { "type": ["string", "null"] },
+        "decisions": { "type": ["string", "null"] }
+      }
+    },
+    "triagePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "onAmbiguous": {
+          "type": "string",
+          "enum": ["hold-in-inbox", "ask-user"]
+        },
+        "autoCreateTopicFolders": {
+          "type": "string",
+          "enum": ["confirm", "allow", "deny"]
+        }
+      }
+    },
+    "folders": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "parentId", "nodeKind", "order"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "parentId": {
+            "type": ["string", "null"]
+          },
+          "nodeKind": {
+            "type": "string",
+            "enum": ["static", "dated-topic", "topic", "date-bucket"]
+          },
+          "segment": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "segmentPattern": {
+            "type": "string",
+            "minLength": 1
+          },
+          "order": {
+            "type": "integer"
+          },
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "moc": {
+            "type": "boolean"
+          },
+          "allowL1Split": {
+            "type": "boolean",
+            "default": true
+          },
+          "indexFile": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fileNamingPattern": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "contentSignals": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "excludeWhen": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "preserveRawBytes": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    }
+  }
+}

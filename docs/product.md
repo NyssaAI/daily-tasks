@@ -96,10 +96,10 @@ The planning session operates as a deterministic tool service with explicit sepa
 - **`CommunicationClient`** (`CommunicationClientGmail`, `CommunicationClientSlack`, and existing assistant-connected communication sources): Read-only clients fetching messages incrementally since last `FetchCursor` (or bounded to the configured initial lookback window, defaulting to 7 days, on the first pull).
 - **`FileStore`** (`FileStoreLocal`): Authorized to apply validated `RecordChange` edits and daily plans inside `vault_root` exclusively following explicit user adjudication.
 
-### Session Lifecycle & 5-Root Persistence Rules
+### Session Lifecycle & Three-Scope Persistence Rules
 
-- **Canonical Vault State (`vault_root`)**: Markdown records in `1-projects/` and `2-areas/daily-plans/`. Zero `.nyssa-ai/` files or runtime state live inside `vault_root`.
-- **Configuration (`user_home` -> `repo_root`)**: User and vault bindings live in `~/.nyssa-ai/daily-tasks/config.json` (and optional `<repo_root>/.nyssa-ai/daily-tasks/config.json`, with read-only legacy fallback to `profile.json`).
+- **Canonical Vault State (`vault_root`)**: Markdown records in `1-projects/` and `2-areas/daily-plans/` (PARA preset) or `projects/` and `daily-plans/` (standard non-PARA preset). Zero `.nyssa-ai/` files or runtime state live inside `vault_root`.
+- **Configuration (`Global` -> `Project`)**: User and vault bindings live in `~/.nyssa-ai/daily-tasks/config.json` and `~/.nyssa-ai/shared/vaults.json` (plus optional `<repo_root>/.nyssa-ai/daily-tasks/config.json` and `<repo_root>/.nyssa-ai/vaults.json`, with read-only legacy fallback to `profile.json`).
 - **Mutable Operational State (`runtime_root`)**: Session snapshots (`sessions/`), per-source fetch cursors (`fetch-cursors.json`), pending suggestions (`suggestions.json`), append-only `decision-log.json`, and opt-in usage telemetry (`usage/events.jsonl`, disabled by default) live strictly in `runtime_root`.
 - **Context Budget**: Messages passed to the assistant are trimmed (sender, subject, short snippet, linked task IDs, signal flags).
 - **Stage-Gated Tools**: Calls made out of sequence return a structured `refused` response naming the expected next tool.

@@ -1,5 +1,5 @@
 > [!IMPORTANT] Scope Directive
-> This workflow owns extracting candidate commitments from authorized sources, deduplicating against existing vault records, and obtaining explicit individual or batch user acceptance before record creation. It does NOT own vault/profile setup (`workflow-setup.md`), canonical Markdown record creation or repair (`workflow-records.md`), daily plan task selection (`workflow-plan.md`), or non-actionable PARA reference/knowledge note filing (route to `para-vault` in `agent-skills`).
+> This workflow owns extracting candidate commitments from authorized sources, deduplicating against existing vault records, and obtaining explicit individual or batch user acceptance before record creation. It does NOT own vault/profile setup (`workflow-setup.md`), canonical Markdown record creation or repair (`workflow-records.md`), daily plan task selection (`workflow-plan.md`), or non-actionable vault reference/knowledge note filing (route to `manage-vault` in `agent-skills`).
 
 # Capture and accept
 
@@ -21,7 +21,7 @@ Extract candidate tasks, milestones, and projects from user notes or configured 
 ## 2. Candidate extraction and deduplication
 
 1. **Classify and deduplicate**:
-   - Distinguish actionable requests, commitments, ideas, and status updates on existing work; non-actionable reference/knowledge notes and source-record filing belong to `para-vault` (`agent-skills`) rather than candidate tasks.
+   - Distinguish actionable requests, commitments, ideas, and status updates on existing work; non-actionable reference/knowledge notes and source-record filing belong to `manage-vault` (`agent-skills`) rather than candidate tasks.
    - Match extracted items against existing record UUIDs and source references in `projectsRoot` before proposing a new candidate.
    - Treat repeated mentions of an existing task as context or a status update on that record, never as a duplicate task.
    - Keep `in-progress` tasks in ongoing selections rather than the candidate acceptance queue.

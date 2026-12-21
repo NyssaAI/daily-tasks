@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "preset": "standard",
+  "conventions": {
+    "folderCase": "kebab-case",
+    "timeBoundFolderPattern": "YYYY.MM.DD-<slug>",
+    "nonKebabDiagnostic": "warn-and-offer-fix",
+    "singleWorkingHome": true,
+    "ignoredDotDirs": [".temp", ".git", ".obsidian", ".trash"]
+  },
+  "roles": {
+    "inbox": "inbox",
+    "projects": "projects",
+    "dailyPlans": "daily-plans",
+    "templates": "templates",
+    "glossary": "glossary",
+    "archives": "archives"
+  },
+  "triagePolicy": {
+    "onAmbiguous": "hold-in-inbox",
+    "autoCreateTopicFolders": "confirm"
+  },
+  "folders": [
+    {
+      "id": "inbox",
+      "parentId": null,
+      "segment": "inbox",
+      "nodeKind": "static",
+      "order": 0,
+      "required": true,
+      "moc": false,
+      "purpose": "Unprocessed incoming user files awaiting triage."
+    },
+    {
+      "id": "projects",
+      "parentId": null,
+      "segment": "projects",
+      "nodeKind": "static",
+      "order": 10,
+      "required": true,
+      "moc": false,
+      "purpose": "Active finite efforts with a concrete deliverable and completion point."
+    },
+    {
+      "id": "project-folder",
+      "parentId": "projects",
+      "segmentPattern": "YYYY.MM.DD-<slug>",
+      "nodeKind": "dated-topic",
+      "order": 10,
+      "required": false,
+      "moc": false,
+      "indexFile": "project-index.md",
+      "purpose": "Time-bound project container named with its true creation date."
+    },
+    {
+      "id": "daily-plans",
+      "parentId": null,
+      "segment": "daily-plans",
+      "nodeKind": "static",
+      "order": 20,
+      "required": true,
+      "moc": false,
+      "fileNamingPattern": "YYYY.MM.DD-daily-plan.md",
+      "purpose": "Daily task selections and rollover plans managed by daily-tasks."
+    },
+    {
+      "id": "notes",
+      "parentId": null,
+      "segment": "notes",
+      "nodeKind": "static",
+      "order": 30,
+      "required": true,
+      "purpose": "General notes, topics, and ongoing knowledge collections."
+    },
+    {
+      "id": "documents",
+      "parentId": null,
+      "segment": "documents",
+      "nodeKind": "static",
+      "order": 40,
+      "required": true,
+      "purpose": "General user documents, PDFs, spreadsheets, and reference files."
+    },
+    {
+      "id": "templates",
+      "parentId": null,
+      "segment": "templates",
+      "nodeKind": "static",
+      "order": 50,
+      "required": true,
+      "moc": false,
+      "purpose": "Reusable Markdown and document templates."
+    },
+    {
+      "id": "glossary",
+      "parentId": null,
+      "segment": "glossary",
+      "nodeKind": "static",
+      "order": 60,
+      "required": true,
+      "moc": false,
+      "indexFile": "glossary.md",
+      "purpose": "Authoritative Ubiquitous Language glossary table and atomic term notes."
+    },
+    {
+      "id": "archives",
+      "parentId": null,
+      "segment": "archives",
+      "nodeKind": "static",
+      "order": 70,
+      "required": true,
+      "moc": false,
+      "purpose": "Inactive projects, notes, and preserved records retained for history."
+    }
+  ]
+}

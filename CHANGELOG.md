@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Aligned `daily-tasks` to the Three-Scope configuration model (`Global`, `Project`, `Vault`) and removed the `<repo_root>/.nyssa-ai/daily-tasks/runtime` fallback from `resolve_runtime_root` so Global runtime state stays isolated under `~/.nyssa-ai/daily-tasks/runtime/` (unless overridden via `--runtime-root`, `NYSSA_RUNTIME_ROOT`, persona `cwd`, or configured `runtimeRoot`).
+- Added `vault_layout_resolver` (`VaultLayout`, `VaultRoles`, `VaultRegistry`) with 4-layer precedence (explicit > Project `./.nyssa-ai/vaults.json` > Global `~/.nyssa-ai/shared/vaults.json` / `config.json` > shipped `"para"` or `"standard"` preset), lockstep `config.json` + `shared/vaults.json` + `config-manifest.json` writes on `daily_tasks_configure_vault`, and `VAULT-NYSSA-POLLUTION` / `VAULT-FOLDER-CASE` diagnostics.
+- Added Dual-Mode Setup & Doctor: enriched `daily_tasks_setup_status` with `ui_mode`, `scope_checks`, `folder_case_warnings`, and 4-table `chat_summary_markdown`; added loopback-only (`127.0.0.1:0`) Local Web Console (`daily_tasks_web_config` MCP tool + `doctor`/`chat`/`web` CLI subcommands) with `X-Nyssa-Token` CSRF protection, dry-run diffs, rollback backups under `<runtime_root>/backups/`, and `docs/design/DESIGN.md`.
+- Bundled canonical `vault-schema.schema.json`, `preset-para.json`, and `preset-standard.json` under `skills/daily-tasks/assets/` and migrated references from `5-Root` to `Three-Scope` and `para-vault` to `manage-vault`.
+
 ## 0.12.0 - Flat typed skill references, ephemeral CodeGraph, Waza readiness, fail-closed release packaging, and nyssa-ai-configuration v0.6 compatibility
 
 - Flattened `skills/daily-tasks/workflows/*.md` to `skills/daily-tasks/references/workflow-*.md` and renamed untyped reference docs to `references/guide-*.md`, with 100% direct link reachability, MCP tools table, `## Examples`, `## Troubleshooting`, and routing clarity in `skills/daily-tasks/SKILL.md`.

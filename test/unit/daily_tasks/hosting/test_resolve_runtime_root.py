@@ -4,7 +4,7 @@ Public interface:
 +-- test_resolve_runtime_root_four_step_precedence_chain(tmp_path)
 +-- test_resolve_runtime_root_rejects_relative_paths()
 +-- test_resolve_runtime_root_step2_routes_agent_persona_env_to_runtime_subdir(tmp_path)
-`-- test_resolve_runtime_root_step4_repo_root_fallback_before_user_config_dir(tmp_path)
+`-- test_resolve_runtime_root_step4_stays_in_global_config_dir_even_when_repo_app_dir_exists(tmp_path)
 
 Unit tests for `is_agent_runtime_root` and `resolve_runtime_root`.
 """
@@ -115,7 +115,7 @@ def test_resolve_runtime_root_step2_routes_agent_persona_env_to_runtime_subdir(t
     assert plain_res.value == plain_env.resolve()
 
 
-def test_resolve_runtime_root_step4_repo_root_fallback_before_user_config_dir(tmp_path: Path) -> None:
+def test_resolve_runtime_root_step4_stays_in_global_config_dir_even_when_repo_app_dir_exists(tmp_path: Path) -> None:
     normal_cwd = tmp_path / "normal-cwd"
     normal_cwd.mkdir()
     config_dir = tmp_path / "home" / ".nyssa-ai" / "daily-tasks"
@@ -134,7 +134,7 @@ def test_resolve_runtime_root_step4_repo_root_fallback_before_user_config_dir(tm
     assert isinstance(without_repo_app_dir, Ok)
     assert without_repo_app_dir.value == (config_dir / "runtime").resolve()
 
-    # When <repo_root>/.nyssa-ai/daily-tasks exists, resolves <repo_root>/.nyssa-ai/daily-tasks/runtime
+    # Even when <repo_root>/.nyssa-ai/daily-tasks exists, runtime_root stays in Global <config_dir>/runtime
     (repo_root / ".nyssa-ai" / "daily-tasks").mkdir(parents=True)
     with_repo_app_dir = resolve_runtime_root(
         environ={},
@@ -144,9 +144,9 @@ def test_resolve_runtime_root_step4_repo_root_fallback_before_user_config_dir(tm
         repo_root=repo_root,
     )
     assert isinstance(with_repo_app_dir, Ok)
-    assert with_repo_app_dir.value == (repo_root / ".nyssa-ai" / "daily-tasks" / "runtime").resolve()
+    assert with_repo_app_dir.value == (config_dir / "runtime").resolve()
 
-    # Configured runtimeRoot still takes precedence over <repo_root>/.nyssa-ai/daily-tasks/runtime
+    # Configured runtimeRoot still takes precedence over <config_dir>/runtime
     configured_wins = resolve_runtime_root(
         environ={},
         cwd=normal_cwd,

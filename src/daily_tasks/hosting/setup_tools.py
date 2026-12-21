@@ -3,9 +3,11 @@ Public interface:
 `-- SetupTools
     +-- CONFIGURE_TOOL
     +-- STATUS_TOOL
+    +-- WEB_CONFIG_TOOL
     +-- configure_vault(spec)
     +-- new(overrides, clock, plugin_version, assets_dir)
-    `-- setup_status(vault_root)
+    +-- setup_status(vault_root)
+    `-- web_config(action, vault_root, port)
 """
 
 from __future__ import annotations
@@ -25,19 +27,20 @@ from daily_tasks.hosting.detect_host_timezone import valid_iana_timezone
 from daily_tasks.hosting.inspect_setup_status import build_sources_config, inspect_setup_status
 from daily_tasks.hosting.profile_store import ProfileStore
 from daily_tasks.hosting.resolve_runtime_root import is_agent_runtime_root
-from daily_tasks.hosting.resolve_server_settings import (
-    DEFAULT_DAILY_PLANS_RELATIVE,
-    DEFAULT_PROJECTS_ROOT,
-    resolve_server_settings,
-)
+from daily_tasks.hosting.resolve_server_settings import resolve_server_settings
 from daily_tasks.hosting.types import ServerOverrides
+from daily_tasks.hosting.vault_layout_resolver import (
+    VaultLayout,
+    VaultRegistry,
+    VaultRoles,
+    resolve_vault_layout,
+)
 from daily_tasks.records.template_synchronizer import TemplateSynchronizer
 from daily_tasks.transports.mcp.types import VaultSetupSpec
 
 _LOGGER: Final = logging.getLogger(__name__)
 _OPERATION_STATUS: Final = "mcp.setup_status"
 _OPERATION_CONFIGURE: Final = "mcp.configure_vault"
-_DEFAULT_TEMPLATES_DIR: Final = "./3-resources/templates"
 _ERROR: Final[TypeAdapter[ToolResultError]] = TypeAdapter(ToolResultError)
 
 
@@ -63,6 +66,7 @@ class SetupTools:
 
     STATUS_TOOL: ClassVar[str] = "daily_tasks_setup_status"
     CONFIGURE_TOOL: ClassVar[str] = "daily_tasks_configure_vault"
+    WEB_CONFIG_TOOL: ClassVar[str] = "daily_tasks_web_config"
 
     def __init__(
         self,
@@ -73,7 +77,18 @@ class SetupTools:
     ) -> None:
         """Store server overrides, UTC clock, and template synchronizer."""
         self._overrides = overrides
+        self._clock = clock
+        self._version = plugin_version
         self._templates = TemplateSynchronizer(clock=clock, plugin_version=plugin_version, assets_dir=assets_dir)
+        self._web_controller: object | None = None
+
+    def web_config(self, action: str, vault_root: str | None = None, port: int = 0) -> dict[str, JsonValue]:
+        """Start, inspect, or stop the loopback Local Web Console."""
+        from daily_tasks.hosting.setup_doctor_web import WebConfigController
+
+        if not isinstance(self._web_controller, WebConfigController):
+            self._web_controller = WebConfigController(self, self._overrides, self._version, self._clock)
+        return self._web_controller.handle(action, vault_root=vault_root, port=port)
 
     def _store(self) -> ProfileStore:
         return ProfileStore(config_dir=self._overrides.config_dir, repo_root=self._overrides.repo_root)
@@ -225,17 +240,21 @@ class SetupTools:
         entry_raw = vaults_map.get(vault_posix)
         existing_entry: dict[str, JsonValue] = dict(entry_raw) if isinstance(entry_raw, dict) else {}
 
-        eff_projects = (
-            (spec.projects_root.strip() if spec.projects_root else None)
-            or _extract_str(existing_entry, "projectsRoot")
-            or DEFAULT_PROJECTS_ROOT
+        layout_res = resolve_vault_layout(
+            resolved_vault,
+            config_dir=store.user_dir,
+            repo_root=self._overrides.repo_root,
+            profile=existing_entry,
+            explicit_projects=spec.projects_root,
+            explicit_plans=spec.daily_plans_relative,
+            explicit_templates=spec.templates_dir,
         )
-        eff_plans = (
-            (spec.daily_plans_relative.strip() if spec.daily_plans_relative else None)
-            or _extract_str(existing_entry, "dailyPlansRelative")
-            or DEFAULT_DAILY_PLANS_RELATIVE
-        )
-        tpl_raw = (spec.templates_dir.strip() if spec.templates_dir else None) or _DEFAULT_TEMPLATES_DIR
+        if not layout_res.ok:
+            return self._failed(self.CONFIGURE_TOOL, layout_res.message, layout_res.category)
+        resolved_layout = layout_res.value
+        eff_projects = resolved_layout.roles.projects_root
+        eff_plans = resolved_layout.roles.daily_plans_relative
+        tpl_raw = resolved_layout.roles.templates_dir
         tpl_rel = Path(tpl_raw[2:] if tpl_raw.startswith("./") else tpl_raw)
         if tpl_rel.is_absolute() or ".." in tpl_rel.parts or ".nyssa-ai" in tpl_rel.parts:
             return self._failed(
@@ -306,6 +325,24 @@ class SetupTools:
         written = store.write_user_profile(user_doc_out)
         if not written.ok:
             return self._failed(self.CONFIGURE_TOOL, written.message, written.category)
+
+        registry = VaultRegistry(config_dir=store.user_dir, repo_root=self._overrides.repo_root)
+        synced_layout = VaultLayout(
+            preset=resolved_layout.preset,
+            roles=VaultRoles(
+                projects_root=eff_projects,
+                daily_plans_relative=eff_plans,
+                templates_dir=tpl_raw,
+            ),
+            source=resolved_layout.source,
+        )
+        reg_written = registry.sync_vault_registration(
+            resolved_vault,
+            synced_layout,
+            set_default_vault=spec.set_default_vault,
+        )
+        if not reg_written.ok:
+            return self._failed(self.CONFIGURE_TOOL, reg_written.message, reg_written.category)
 
         elapsed_ms = round((time.monotonic() - started) * 1000, 3)
         _LOGGER.info(

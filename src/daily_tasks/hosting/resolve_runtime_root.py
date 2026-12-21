@@ -45,9 +45,10 @@ def resolve_runtime_root(
     2. `NYSSA_RUNTIME_ROOT` environment variable (routing `SOUL.md` + `IDENTITY.md` roots to
        `.nyssa-ai/daily-tasks/runtime`)
     3. `cwd` when containing `SOUL.md` + `IDENTITY.md` -> `<cwd>/.nyssa-ai/daily-tasks/runtime`
-    4. Configured `runtimeRoot` in layered `config.json`, else `<repo_root>/.nyssa-ai/daily-tasks/runtime` when
-       `<repo_root>/.nyssa-ai/daily-tasks` exists, else `<user_config_dir>/runtime/`
+    4. Configured `runtimeRoot` in layered `config.json`, else `<user_config_dir>/runtime/`
+       (`~/.nyssa-ai/daily-tasks/runtime/`). Never jumps into `<repo_root>`.
     """
+    _ = repo_root
     if explicit is not None:
         return _validate_absolute(explicit, "--runtime-root")
 
@@ -68,14 +69,6 @@ def resolve_runtime_root(
 
     if configured and configured.strip():
         return _validate_absolute(Path(configured.strip()), "runtimeRoot")
-
-    if repo_root is not None:
-        repo_res = _validate_absolute(repo_root, "--repo-root")
-        if not repo_res.ok:
-            return repo_res
-        repo_app_dir = repo_res.value / _DEFAULT_APP_SUBDIR
-        if repo_app_dir.is_dir():
-            return ok((repo_app_dir / "runtime").resolve())
 
     base_config = (
         config_dir.expanduser().resolve() if config_dir is not None else (Path.home() / _DEFAULT_APP_SUBDIR).resolve()

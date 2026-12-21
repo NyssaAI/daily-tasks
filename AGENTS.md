@@ -6,12 +6,12 @@ This is a skill collection, not an agent persona. Never add time fitting or impl
 Anchor all domain nouns, state transitions, and boundary contracts to the Ubiquitous Language in
 `docs/GLOSSARY.md`, `docs/concepts/`, and `docs/specs/`; strictly ban naming drift and unvetted synonyms.
 
-## 5-Root Model & Configuration Boundaries
+## Three-Scope Model & Configuration Boundaries
 
-- **`user_home` (`~`)**: Owns `~/.nyssa-ai/daily-tasks/config.json` (`NyssaAI.Configuration` precedence #1, with read-only legacy fallback to `profile.json`).
-- **`repo_root`**: Owns `AGENTS.md`, `docs/`, `src/`, `test/`, single root `.temp/` (including `.temp/dist/` staged bundles), and optional `<repo_root>/.nyssa-ai/daily-tasks/config.json` (`NyssaAI.Configuration` precedence #2). Never assemble or self-load plugin trees (`.agents/`, `.hermes/`, `artifacts/`) inside `repo_root`.
-- **`vault_root`**: User or shared PARA/non-PARA work-record vault (`projectsRoot` defaults to `1-projects`, `dailyPlansRelative` defaults to `2-areas/daily-plans`). **Zero `.nyssa-ai/` files or runtime state may ever be read from or written inside `vault_root`**, and agent persona runtime directories (`SOUL.md` + `IDENTITY.md`) are rejected as `vault_root`.
-- **`runtime_root`**: Mutable operational state (`fetch-cursors.json`, `suggestions.json`, `decision-log.json`, `sessions/`, opt-in `usage/events.jsonl`, `.venv/`, and runtime `.temp/`), resolved deterministically: (1) `--runtime-root` -> (2) `NYSSA_RUNTIME_ROOT` -> (3) `<cwd>/.nyssa-ai/daily-tasks/runtime/` when `cwd` contains `SOUL.md` + `IDENTITY.md` -> (4) configured `runtimeRoot`, `<repo_root>/.nyssa-ai/daily-tasks/runtime/`, or `~/.nyssa-ai/daily-tasks/runtime/`.
+- **`Global` (`user_home`, `~`)**: Owns `~/.nyssa-ai/config-manifest.json`, `~/.nyssa-ai/shared/vaults.json`, and `~/.nyssa-ai/daily-tasks/config.json` (`NyssaAI.Configuration` precedence #1, with read-only legacy fallback to `profile.json`).
+- **`Project` (`repo_root`)**: Owns `AGENTS.md`, `docs/`, `src/`, `test/`, single root `.temp/` (including `.temp/dist/` staged bundles), and optional `<repo_root>/.nyssa-ai/vaults.json` and `<repo_root>/.nyssa-ai/daily-tasks/config.json` (`NyssaAI.Configuration` precedence #2). Never assemble or self-load plugin trees (`.agents/`, `.hermes/`, `artifacts/`) inside `repo_root`.
+- **`Vault` (`vault_root`)**: User or shared PARA/non-PARA work-record vault (`"para"` defaults to `1-projects` / `2-areas/daily-plans` / `./3-resources/templates`; `"standard"` non-PARA defaults to `projects` / `daily-plans` / `./templates`). **Zero `.nyssa-ai/` files or runtime state may ever be read from or written inside `vault_root`**, and agent persona runtime directories (`SOUL.md` + `IDENTITY.md`) are rejected as `vault_root`.
+- **`runtime_root`**: Mutable operational state (`fetch-cursors.json`, `suggestions.json`, `decision-log.json`, `sessions/`, `backups/`, opt-in `usage/events.jsonl`, `.venv/`, and runtime `.temp/`), resolved deterministically: (1) `--runtime-root` -> (2) `NYSSA_RUNTIME_ROOT` -> (3) `<cwd>/.nyssa-ai/daily-tasks/runtime/` when `cwd` contains `SOUL.md` + `IDENTITY.md` -> (4) configured `runtimeRoot`, else `~/.nyssa-ai/daily-tasks/runtime/` (never inside `repo_root` or `vault_root`).
 - **`plugin_root`**: Read-only installed or source plugin bundle directory.
 
 ## Scale B SOLID Modular Monolith (`src/daily_tasks/`)
@@ -22,7 +22,7 @@ Python (`>=3.12`, managed with `uv` via `pyproject.toml`) is the sole runtime la
 - `src/daily_tasks/transports/mcp/`: Thin stdio MCP server adapter translating JSON-RPC tool calls into `PlanningDispatcher`, `SetupHandler`, and `SecretCapturer`.
 - `src/daily_tasks/hosting/`: `ServerSettings` / `ProfileStore` / `resolve_runtime_root` configuration resolution and composition root (`compose_mcp_server`).
 
-The Daily Tasks planning session MCP server must ONLY be invoked by agents via host MCP tool calls (`daily_tasks_start_session`, `daily_tasks_execute_operations`, `daily_tasks_advance_screen`, `daily_tasks_confirm_plan`, `daily_tasks_get_session_state`, `daily_tasks_cancel_session`, `daily_tasks_configure_vault`, `daily_tasks_capture_secret`). Never execute `daily-tasks-mcp` or `python -m daily_tasks` as an agent shell subprocess during workflows.
+The Daily Tasks planning session MCP server must ONLY be invoked by agents via host MCP tool calls (`daily_tasks_start_session`, `daily_tasks_execute_operations`, `daily_tasks_advance_screen`, `daily_tasks_confirm_plan`, `daily_tasks_get_session_state`, `daily_tasks_cancel_session`, `daily_tasks_setup_status`, `daily_tasks_configure_vault`, `daily_tasks_web_config`, `daily_tasks_capture_secret`). Never execute `daily-tasks-mcp` or `python -m daily_tasks` as an agent shell subprocess during workflows.
 
 If vault setup is not already done, trigger and complete setup (`skills/daily-tasks/references/workflow-setup.md`) before attempting planning, check-in, or record management. Fix malformed files using `skills/daily-tasks/references/workflow-records.md` while preserving notes and formatting intact.
 
