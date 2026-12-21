@@ -173,7 +173,7 @@ def build_packages(root: Path = ROOT) -> tuple[dict[str, str], dict[str, dict[st
         "LICENSE": (resolved_root / "LICENSE").read_text(encoding="utf-8").replace("\r\n", "\n"),
         "pyproject.toml": (resolved_root / "pyproject.toml").read_text(encoding="utf-8").replace("\r\n", "\n"),
     }
-    for folder in ("skills", "src"):
+    for folder in ("skills", "src", "rules"):
         shared.update(tree(resolved_root / folder, f"{folder}/", exclude_private=True))
 
     portable = {**shared, **manifests}

@@ -1,0 +1,16 @@
+{
+  "json_canonical": [
+    {
+      "path": "synthetic-home/.nyssa-ai/daily-tasks/config.json",
+      "golden_path": "files/synthetic-home/.nyssa-ai/daily-tasks/config.json"
+    }
+  ],
+  "unchanged_files": [
+    "synthetic-home/README.md"
+  ],
+  "must_not_exist": [
+    "synthetic-home/vault",
+    ".agents",
+    ".hermes"
+  ]
+}

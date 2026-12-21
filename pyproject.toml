@@ -40,7 +40,7 @@ addopts = "-p no:cacheprovider --basetemp=.temp/tests"
 line-length = 120
 target-version = "py312"
 src = ["src", "test/unit/daily_tasks", "test/use_case/daily_tasks"]
-include = ["src/daily_tasks/**/*.py", "test/**/*.py", "scripts/**/*.py", "harness-adapters/**/*.py", "evals/report.py"]
+include = ["src/daily_tasks/**/*.py", "test/**/*.py", "scripts/**/*.py", "harness-adapters/**/*.py", "evals/*.py"]
 cache-dir = ".temp/ruff"
 
 [tool.ruff.lint]

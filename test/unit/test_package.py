@@ -59,6 +59,7 @@ def _copy_repo_fixture(destination: Path) -> None:
         ".gitattributes",
         ".gitignore",
         ".waza.yaml",
+        "AGENTS.md",
         "plugin.json",
         "pyproject.toml",
         "LICENSE",
@@ -85,6 +86,7 @@ def _copy_repo_fixture(destination: Path) -> None:
         destination / "harness-adapters" / "hermes" / "plugin.py",
     )
     shutil.copytree(ROOT / "docs", destination / "docs", ignore=shutil.ignore_patterns("codegraph.db"))
+    shutil.copytree(ROOT / "rules", destination / "rules")
     shutil.copytree(ROOT / "skills", destination / "skills")
     shutil.copytree(ROOT / "evals", destination / "evals")
 
@@ -136,6 +138,7 @@ def test_build_packages_generates_matching_host_manifests_and_clean_bundles() ->
     for fmt, files in packages.items():
         assert "skills/daily-tasks/SKILL.md" in files
         assert "src/daily_tasks/cli.py" in files
+        assert "rules/nyssa-baseline.md" in files
         assert "LICENSE" in files and "Apache License" in files["LICENSE"]
         assert "CHANGELOG.md" not in files
         assert "assembly.json" in files
@@ -256,7 +259,7 @@ def test_hermes_adapter_registers_daily_tasks_skill(tmp_path: Path) -> None:
     hermes_files = packages["hermes"]
 
     for rel, content in hermes_files.items():
-        if rel == "__init__.py" or rel.startswith("skills/"):
+        if rel == "__init__.py" or rel.startswith(("skills/", "rules/")):
             dest = tmp_path / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(content, encoding="utf-8")
@@ -267,14 +270,26 @@ def test_hermes_adapter_registers_daily_tasks_skill(tmp_path: Path) -> None:
     spec.loader.exec_module(hermes_mod)
 
     registered: list[tuple[str, Path]] = []
+    prompt_sections: list[tuple[str, object, dict[str, object]]] = []
 
     class _Context:
         def register_skill(self, name: str, path: Path) -> None:
             registered.append((name, path))
 
+        def register_system_prompt_section(self, name: str, provider: object, **kwargs: object) -> None:
+            prompt_sections.append((name, provider, kwargs))
+
     hermes_mod.register(_Context())
     assert [name for name, _ in registered] == ["daily-tasks"]
     assert registered[0][1].is_file()
+    assert len(prompt_sections) == 1
+    sec_name, provider, sec_kwargs = prompt_sections[0]
+    assert sec_name == "nyssa.baseline"
+    assert sec_kwargs == {"position": "after_memory", "max_chars": 4000}
+    assert callable(provider)
+    rendered = provider()
+    assert isinstance(rendered, str) and rendered.startswith("# NyssaAI Baseline Foundation")
+    assert "trigger: always_on" not in rendered
 
 
 def test_assemble_check_allows_missing_default_dist_and_enforces_explicit_output_dir(
@@ -392,8 +407,8 @@ def test_evals_report_check_hash_and_summary_counts(capsys: pytest.CaptureFixtur
     assert summary_payload["release_ready"] is False
     assert "code_tests" not in summary_payload["suites"]
     assert summary_payload["suites"]["host_matrix"]["total"] == 11
-    assert summary_payload["suites"]["waza"]["total"] == 19
-    assert summary_payload["suites"]["waza"]["not_run"] == 19
+    assert summary_payload["suites"]["waza"]["total"] == 21
+    assert summary_payload["suites"]["waza"]["not_run"] == 21
     manifests = [entry["manifest"] for entry in summary_payload["waza"]]
     assert manifests == [
         "evals/waza/skills/daily-tasks/eval.yaml",

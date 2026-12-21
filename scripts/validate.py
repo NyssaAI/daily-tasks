@@ -210,6 +210,28 @@ def _validate_root_layout_and_gitattributes(root: Path, is_assembled: bool, erro
                     "(remove '|| true')"
                 )
 
+        agents_path = root / "AGENTS.md"
+        if not agents_path.is_file():
+            errors.append("Missing AGENTS.md at repo_root")
+        else:
+            non_empty_agents = [line for line in agents_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if len(non_empty_agents) > 5:
+                errors.append(
+                    f"Root AGENTS.md has {len(non_empty_agents)} non-empty lines (max 5 static pointer lines); "
+                    "move baseline rules to rules/nyssa-baseline.md"
+                )
+
+    baseline_rule = root / "rules" / "nyssa-baseline.md"
+    if not baseline_rule.is_file():
+        errors.append("Missing mandatory NyssaAI baseline rule: rules/nyssa-baseline.md")
+    else:
+        baseline_text = baseline_rule.read_text(encoding="utf-8-sig")
+        if "trigger: always_on" not in baseline_text or _SCOPE_DIRECTIVE not in baseline_text:
+            errors.append(
+                "Invalid rules/nyssa-baseline.md: must declare 'trigger: always_on' frontmatter "
+                "and '> [!IMPORTANT] Scope Directive'"
+            )
+
 
 def _validate_docs(root: Path, is_assembled: bool, errors: list[str]) -> None:
     docs_dir = root / "docs"
@@ -427,6 +449,8 @@ def _validate_waza_manifest(root: Path, manifest_rel: str, errors: list[str]) ->
     if not matched_files:
         errors.append(f"Malformed {manifest_rel}: tasks globs resolved 0 task files")
         return
+    is_behavior = manifest_path.name == "behavior.yaml"
+    golden_backed_tasks = 0
     for task_file in matched_files:
         task_rel = task_file.relative_to(root).as_posix()
         try:
@@ -455,6 +479,26 @@ def _validate_waza_manifest(root: Path, manifest_rel: str, errors: list[str]) ->
         ):
             errors.append(f"Malformed Waza task {task_rel}: requires id, name, inputs.prompt, and graders")
             continue
+        if is_behavior:
+            ctx_rel = raw_task.get("context_dir") or (inputs.get("context_dir") if isinstance(inputs, dict) else None)
+            if isinstance(ctx_rel, str) and ctx_rel.strip():
+                cand_root = root / ctx_rel
+                cand_task = task_file.parent / ctx_rel
+                resolved_ctx = cand_root if cand_root.is_dir() else cand_task
+                if resolved_ctx.is_dir():
+                    golden_manifest = (
+                        resolved_ctx.parent / "golden" / "manifest.json"
+                        if resolved_ctx.name == "workspace"
+                        else resolved_ctx / "golden" / "manifest.json"
+                    )
+                    if golden_manifest.is_file():
+                        try:
+                            gm_data = json.loads(golden_manifest.read_text(encoding="utf-8-sig"))
+                            if isinstance(gm_data, dict):
+                                golden_backed_tasks += 1
+                        except (OSError, ValueError):
+                            rel_gm = golden_manifest.relative_to(root).as_posix()
+                            errors.append(f"Invalid JSON in golden manifest: {rel_gm}")
         for grader in graders:
             if grader.get("type") == "trigger":
                 cfg = grader.get("config")
@@ -469,6 +513,11 @@ def _validate_waza_manifest(root: Path, manifest_rel: str, errors: list[str]) ->
                     errors.append(
                         f"Malformed trigger grader in {task_rel}: requires existing config.skill_path and valid mode"
                     )
+    if is_behavior and golden_backed_tasks == 0:
+        errors.append(
+            f"Invalid Waza behavioral suite '{manifest_rel}': must include at least 1 task with 'context_dir' "
+            "and a valid 'golden/manifest.json' golden record"
+        )
 
 
 def _validate_evals(root: Path, identity: dict[str, object], errors: list[str]) -> None:
@@ -483,6 +532,9 @@ def _validate_evals(root: Path, identity: dict[str, object], errors: list[str]) 
             errors.append(f"Disallowed ephemeral directory in evals/: evals/{child.name}/")
         elif child.name not in _ALLOWED_EVALS_DIRS:
             errors.append(f"Non-canonical directory in evals/: evals/{child.name}/")
+
+    if not (evals_dir / "reports").is_dir():
+        errors.append("Missing mandatory evals/reports/ directory when evals/ exists")
 
     for md_rel in ("evals/README.md", "evals/LATEST.md"):
         md_path = root / md_rel

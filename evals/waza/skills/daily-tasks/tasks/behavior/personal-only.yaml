@@ -4,6 +4,8 @@ description: Save known personal preferences without asking for project or daily
 tags:
   - behavior
   - personal-setup
+  - golden
+context_dir: "evals/waza/skills/daily-tasks/fixtures/personal-only/workspace"
 inputs:
   prompt: >-
     This is an isolated evaluation. Treat the synthetic-home/ folder in your current
@@ -32,6 +34,15 @@ graders:
       command: python
       args:
         - evals/waza/skills/daily-tasks/graders/validate-personal-only.py
+      timeout: 10
+  - type: program
+    name: grade-personal-only-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/daily-tasks/fixtures/personal-only/golden
       timeout: 10
   - type: text
     name: confirm-saved-timezone
