@@ -5,7 +5,7 @@ Public interface:
 +-- sequential_ids()
 `-- state_graph()
 
-Matching fixtures built from the canonical `docs/specs` examples.
+Matching fixtures built from the canonical `test/fixtures` examples.
 """
 
 from collections.abc import Callable, Iterator

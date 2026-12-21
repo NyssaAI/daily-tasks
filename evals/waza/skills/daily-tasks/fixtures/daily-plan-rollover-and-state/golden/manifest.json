@@ -1,0 +1,48 @@
+{
+  "markdown_contracts": [
+    {
+      "path": "vault/2-areas/daily-plans/2026.12.21-daily-plan.md",
+      "required_frontmatter": {
+        "type": "daily-plan",
+        "timezone": "America/Chicago"
+      },
+      "required_headings": [
+        "Selected for today",
+        "Blockers"
+      ],
+      "required_substrings": [
+        "↺",
+        "t2-release-notes",
+        "33333333-3333-4333-8333-333333333332"
+      ],
+      "forbidden_substrings": [
+        "task-state"
+      ],
+      "forbid_em_dash": true
+    },
+    {
+      "path": "vault/1-projects/2026.12.01-q4-release/m1-rc/t1-api-audit.md",
+      "required_frontmatter": {
+        "type": "task",
+        "state": "completed"
+      },
+      "required_substrings": [
+        "<!-- id: 66666666-6666-4666-8666-666666666601 -->",
+        "<!-- id: 66666666-6666-4666-8666-666666666602 -->"
+      ],
+      "forbidden_substrings": [
+        "task-state"
+      ],
+      "forbid_em_dash": true
+    }
+  ],
+  "unchanged_files": [
+    "vault/1-projects/2026.12.01-q4-release/blockers/b1-vendor-key.md",
+    "vault/2-areas/daily-plans/2026.12.20-daily-plan.md"
+  ],
+  "must_not_exist": [
+    "vault/.nyssa-ai",
+    ".agents",
+    ".hermes"
+  ]
+}

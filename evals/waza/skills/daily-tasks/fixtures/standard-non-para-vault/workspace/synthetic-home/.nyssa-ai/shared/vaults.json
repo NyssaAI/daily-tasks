@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "defaultVault": "main",
+  "vaults": {
+    "main": {
+      "root": "vault",
+      "preset": "standard",
+      "roles": {
+        "projects": "projects",
+        "dailyPlans": "daily-plans",
+        "templates": "templates"
+      }
+    }
+  }
+}

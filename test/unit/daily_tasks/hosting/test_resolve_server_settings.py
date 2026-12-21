@@ -1,4 +1,4 @@
-"""Responsibility: Verify ProfileStore user_home -> repo_root layering, 5-root defaults, and vault_root guards.
+"""Responsibility: Verify ProfileStore user_home -> repo_root layering, Three-Scope defaults, and vault_root guards.
 Public interface:
 +-- test_profile_store_fails_closed_on_corrupt_or_non_object_json(tmp_path, raw_content)
 +-- test_profile_store_ignores_any_files_inside_vault_root(tmp_path)
@@ -117,8 +117,8 @@ def test_profile_store_ignores_any_files_inside_vault_root(tmp_path: Path) -> No
     )
 
     assert isinstance(result, Ok)
-    assert result.value.projects_root == (vault / "1-projects").resolve()
-    assert result.value.daily_plans_root == (vault / "2-areas/daily-plans").resolve()
+    assert result.value.projects_root == (vault / "projects").resolve()
+    assert result.value.daily_plans_root == (vault / "daily-plans").resolve()
 
 
 @pytest.mark.parametrize("raw_content", ["{malformed", '["array-root"]', '"string-root"'])
@@ -166,13 +166,25 @@ def test_resolve_server_settings_defaults_to_1_projects_and_2_areas_daily_plans(
     assert isinstance(result, Ok)
     settings = result.value
     assert settings.vault_root == non_para_vault.resolve()
-    assert settings.projects_root == (non_para_vault / "1-projects").resolve()
-    assert settings.daily_plans_root == (non_para_vault / "2-areas/daily-plans").resolve()
+    assert settings.projects_root == (non_para_vault / "projects").resolve()
+    assert settings.daily_plans_root == (non_para_vault / "daily-plans").resolve()
     assert settings.runtime_root == (config_dir / "runtime").resolve()
     assert settings.user.email == "jordan@example.com"
     assert settings.user.name == "jordan@example.com"
     assert settings.timezone == "America/Chicago"
     assert settings.initial_lookback_days == 7
+
+    para_vault = tmp_path / "para-vault"
+    (para_vault / "1-projects").mkdir(parents=True)
+    para_res = resolve_server_settings(
+        para_vault,
+        ServerOverrides(config_dir=config_dir),
+        environ={},
+        cwd=tmp_path,
+    )
+    assert isinstance(para_res, Ok)
+    assert para_res.value.projects_root == (para_vault / "1-projects").resolve()
+    assert para_res.value.daily_plans_root == (para_vault / "2-areas/daily-plans").resolve()
 
 
 def test_resolve_server_settings_rejects_agent_runtime_root_as_vault_root(tmp_path: Path) -> None:

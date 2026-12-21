@@ -5,7 +5,7 @@ Public interface:
 +-- load_spec(name)
 `-- log_capture()
 
-Shared test helpers for reading `docs/specs/*.json`, `samples/*.md`, and capturing `daily_tasks` stdlib logs.
+Shared test helpers for reading `test/fixtures/*.json`, `samples/*.md`, and capturing `daily_tasks` stdlib logs.
 """
 
 import json
@@ -19,7 +19,7 @@ from pydantic import JsonValue, TypeAdapter
 
 from log_capture import LogCapture as LogCapture
 
-SPECS_ROOT: Final[Path] = Path(__file__).resolve().parents[3] / "docs" / "specs"
+SPECS_ROOT: Final[Path] = Path(__file__).resolve().parents[3] / "test" / "fixtures"
 SAMPLES_ROOT: Final[Path] = Path(__file__).resolve().parent / "samples"
 _JSON: Final[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
 

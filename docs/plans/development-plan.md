@@ -1,6 +1,6 @@
 # Development Plan
 
-This document lists delivery steps in build order. `docs/features.md` owns the user-facing feature catalog and functional groupings, `docs/concepts/` owns domain models and cross-feature macro-flows (`C-nn`), and `docs/tech-stack.md` records technology context; this development plan synthesizes them (along with ephemeral CodeGraph AST symbols in `.temp/codegraph/`) into dependency-driven delivery sequencing, architectural rationale, technical guardrails, and verification checkpoints.
+This document lists delivery steps in build order. `docs/features.md` owns the user-facing feature catalog and functional groupings, `docs/concepts/` owns domain models and cross-feature macro-flows (`C-nn`), and `docs/product.md` (`## Architecture & Runtime Constraints`) records runtime context; this development plan synthesizes them (along with ephemeral CodeGraph AST symbols in `.temp/codegraph/`) into dependency-driven delivery sequencing, architectural rationale, technical guardrails, and verification checkpoints.
 
 ---
 
@@ -92,7 +92,7 @@ This document lists delivery steps in build order. `docs/features.md` owns the u
 
 - [x] DP-04.01: Expose the planning session over MCP stdio JSON-RPC transport with stderr-isolated structured logging — [UC-03.02.01](../features/f-03.02/uc-03.02.01-run-planning-session-via-assistant-tools.md) — after: DP-03.02
     - Rationale: Connects AI assistant hosts to the deterministic 3-screen session engine via standard MCP tool calls while keeping `stdout` pure for JSON-RPC frames.
-    - Concepts: Exposes [C-04: Three-Screen Planning Session Macro-Flow](../concepts/c-04-three-screen-planning-session.md) over the MCP server stack in `docs/tech-stack.md`.
+    - Concepts: Exposes [C-04: Three-Screen Planning Session Macro-Flow](../concepts/c-04-three-screen-planning-session.md) over the MCP server runtime constraints in `docs/product.md`.
     - Anchors: Consumes `SessionState` and `FileStore` (from DP-03.02); establishes `PlanningToolsDispatcher`, `McpServer`, `serve_stdio`, `compose_mcp_server`, `logging_setup`, and `cli`.
     - Gotchas: Out-of-stage tool calls must return a structured `refused` payload naming `expected_tool`, and all diagnostic logs must emit strictly to `sys.stderr`.
     - Verify: Run `uv run pytest test/unit/daily_tasks/transports/mcp/ test/use_case/daily_tasks/test_full_planning_session.py` and confirm all MCP protocol and full-session tests pass.

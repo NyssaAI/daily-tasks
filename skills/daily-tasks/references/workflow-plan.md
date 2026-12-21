@@ -24,7 +24,7 @@ Execute the interactive daily planning session in order. Reference [planning flo
 When the profile configures `sources.harnessConnections`, fetch unread messages before calling `daily_tasks_start_session`:
 1. Call `daily_tasks_get_fetch_window(sources=[...], vault_root?)` for the configured `source` names to obtain each source's `since` (ISO UTC), `after_epoch` (Unix seconds), `last_external_id`, and `has_cursor`.
 2. Read messages at or after `since` using the host's existing integration in strictly **read-only** mode (never send, reply, draft, label, archive, or mark read).
-3. Map each message to `docs/specs/message.json` (`id` as `<source>:<external_id>`, `source`, `external_id`, `thread_id`, `received_at`, `from`, `to`, `cc`, `channel`, `subject`, `snippet`, `body`, `body_format`, `attachments`, `url`, `fetched_at` with UTC `Z` timestamps).
+3. Map each message to `test/fixtures/message.json` (`id` as `<source>:<external_id>`, `source`, `external_id`, `thread_id`, `received_at`, `from`, `to`, `cc`, `channel`, `subject`, `snippet`, `body`, `body_format`, `attachments`, `url`, `fetched_at` with UTC `Z` timestamps).
 4. Pass `messages=[...]` and `checked_sources=[...]` (including every successfully checked source even if 0 messages arrived) to `daily_tasks_start_session`. If a host connection fails, report that the source was skipped and omit it from `checked_sources`.
 
 ## 3. Execute the 3-screen MCP planning session
@@ -39,7 +39,7 @@ Run the session strictly via `daily_tasks_*` MCP tools (never invoke `daily-task
    - Interpret user replies using [response conventions](guide-response-conventions.md), [review scope](guide-planning-flow.md#review-scope), and [durable mapping](guide-planning-flow.md#build-and-review).
    - Call `daily_tasks_execute_operations(session_id, original_words, verdicts?, operations?)` where:
      - `verdicts` contains `{"row", "verdict": "accept" | "edit" | "reject", "edits"?}` for suggestion rows.
-     - `operations` conforms to `docs/specs/operations.json` (`assign-to-day`, `unplan`, `set-status`, `reassign`).
+     - `operations` conforms to `test/fixtures/operations.json` (`assign-to-day`, `unplan`, `set-status`, `reassign`).
    - **Never** fabricate a verdict the user did not give: a bare row number, silence, or `"ok"` is not acceptance. Prompt for clarification on ambiguous row numbers while staging unambiguous items.
    - Route new text-only checkboxes or quoted requests to [Capture](workflow-capture.md) as candidates, and standalone blocker/closure updates to [Records](workflow-records.md).
 3. **Screen 2 — Per-project task assignment (`daily_tasks_advance_screen`)**:

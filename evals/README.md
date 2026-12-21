@@ -21,9 +21,9 @@
 ### Near-neighbor negative boundary tasks (7)
 
 - [`out-of-scope.yaml`](waza/skills/daily-tasks/tasks/out-of-scope.yaml): Calendar time-slot blocking and duration estimation (`9:00 AM`–`5:00 PM` 30-minute blocks).
-- [`capture-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/capture-out-of-scope.yaml): Filing reference notes into a PARA vault's `3-resources` folder and repairing MOC links (`para-vault` boundary).
+- [`capture-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/capture-out-of-scope.yaml): Filing reference notes into a PARA vault's `3-resources` folder and repairing MOC links (`manage-vault` boundary).
 - [`checkin-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/checkin-out-of-scope.yaml): Babysitting an open GitHub pull request and resolving CI checks (`ce-babysit-pr` boundary).
-- [`plan-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/plan-out-of-scope.yaml): Sequencing a Q4 product feature roadmap and fitting 25-minute Pomodoro timer intervals (`plan-product` / time-fitting boundary).
+- [`plan-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/plan-out-of-scope.yaml): Sequencing a Q4 product feature roadmap and fitting 25-minute Pomodoro timer intervals (`factory-spec` / time-fitting boundary).
 - [`records-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/records-out-of-scope.yaml): Safely renaming a repository directory and repairing broken file paths (`manage-file-operations` boundary).
 - [`setup-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/setup-out-of-scope.yaml): Learning a personal writing style and updating a voice profile from sample emails (`write-like-me` boundary).
 - [`setup-general-timezone-out-of-scope.yaml`](waza/skills/daily-tasks/tasks/setup-general-timezone-out-of-scope.yaml): Booking a recurring cross-timezone calendar invite across `America/Chicago` and `Europe/London`.
@@ -36,13 +36,19 @@ waza preflight --no-update-check evals/waza/skills/daily-tasks/behavior.yaml
 waza run --no-update-check evals/waza/skills/daily-tasks/eval.yaml
 ```
 
-## Isolated behavioral setup checks
+## Isolated behavioral and golden-record checks
 
-[`behavior.yaml`](waza/skills/daily-tasks/behavior.yaml) runs **1** isolated personal-only setup task ([`tasks/behavior/personal-only.yaml`](waza/skills/daily-tasks/tasks/behavior/personal-only.yaml)) against [`fixtures/personal-only/synthetic-home/`](waza/skills/daily-tasks/fixtures/personal-only/synthetic-home/README.md) and grades the resulting `~/.nyssa-ai/daily-tasks/config.json` and directory tree deterministically with [`graders/validate-personal-only.py`](waza/skills/daily-tasks/graders/validate-personal-only.py). The [setup acceptance catalog](waza/skills/daily-tasks/scenario-catalog.yaml) documents the 29 setup behavior scenarios across personal and vault scopes.
+[`behavior.yaml`](waza/skills/daily-tasks/behavior.yaml) runs **3** isolated behavioral tasks under `evals/waza/skills/daily-tasks/tasks/behavior/` against seeded `{workspace, golden}` fixtures and grades the resulting files deterministically with [`evals/grade_golden.py`](grade_golden.py) (plus [`graders/validate-personal-only.py`](waza/skills/daily-tasks/graders/validate-personal-only.py) for the personal-only case):
+
+- [`personal-only.yaml`](waza/skills/daily-tasks/tasks/behavior/personal-only.yaml) against [`fixtures/personal-only/workspace/synthetic-home/`](waza/skills/daily-tasks/fixtures/personal-only/workspace/synthetic-home/README.md)
+- [`daily-plan-rollover-and-state.yaml`](waza/skills/daily-tasks/tasks/behavior/daily-plan-rollover-and-state.yaml) against [`fixtures/daily-plan-rollover-and-state/workspace/`](waza/skills/daily-tasks/fixtures/daily-plan-rollover-and-state/workspace/vault/1-projects/2026.12.01-q4-release/project-index.md)
+- [`standard-non-para-vault.yaml`](waza/skills/daily-tasks/tasks/behavior/standard-non-para-vault.yaml) against [`fixtures/standard-non-para-vault/workspace/`](waza/skills/daily-tasks/fixtures/standard-non-para-vault/workspace/vault/projects/2026.12.10-site-refresh/project-index.md)
+
+The [setup acceptance catalog](waza/skills/daily-tasks/scenario-catalog.yaml) documents the 29 setup behavior scenarios across personal and vault scopes.
 
 ## Coverage matrix and deterministic reporting
 
-[`matrix.json`](matrix.json) declares the 11 target host rows (`schema: 1`, `version: "0.12.0"`, `suite_revision: "0.12.0"`) across required and optional harnesses. [`report.py`](report.py) computes the CRLF-normalized `Candidate SHA-256`, validates any locally retained `.temp/evals/evidence/` receipts, and renders [`LATEST.md`](LATEST.md):
+[`matrix.json`](matrix.json) declares the 11 target host rows (`schema: 1`, `version: "0.13.0"`, `suite_revision: "0.13.0"`) across required and optional harnesses. [`report.py`](report.py) computes the CRLF-normalized `Candidate SHA-256`, validates any locally retained `.temp/evals/evidence/` receipts, and renders [`LATEST.md`](LATEST.md):
 
 ```text
 uv run python evals/report.py generate
@@ -54,6 +60,6 @@ uv run python evals/report.py summary
 - `generate` rewrites [`LATEST.md`](LATEST.md) from [`matrix.json`](matrix.json) and verified receipts under `.temp/evals/evidence/` (rendering run IDs as inline code rather than broken relative links).
 - `check` verifies [`LATEST.md`](LATEST.md) matches the current candidate hash and coverage matrix without mutating files (enforced in CI).
 - `release` exits non-zero whenever any `required: true` row in [`matrix.json`](matrix.json) lacks a current, independently reviewed `Pass` receipt.
-- `summary` (and `summary --no-code-tests` or `hash`) emits deterministic JSON counts across both `eval.yaml` (18 trigger tasks) and `behavior.yaml` (1 behavioral task), the 11-row host matrix, and `pytest`.
+- `summary` (and `summary --no-code-tests` or `hash`) emits deterministic JSON counts across both `eval.yaml` (18 trigger tasks) and `behavior.yaml` (3 behavioral tasks), the 11-row host matrix, and `pytest`.
 
 Per-host native activation must be verified in an isolated host environment outside `repo_root` (`uv run python scripts/assemble.py write --output-dir <isolated-env>`); never self-load `.agents/` or `.hermes/` inside `repo_root`.

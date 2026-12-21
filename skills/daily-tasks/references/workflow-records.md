@@ -1,5 +1,5 @@
 > [!IMPORTANT] Scope Directive
-> This workflow owns creating, updating, moving, delegating, closing, reopening, and non-destructively repairing canonical Markdown project, milestone, task, and blocker records. It does NOT own candidate extraction (`workflow-capture.md`), daily plan selection (`workflow-plan.md`), anytime check-in orchestration (`workflow-checkin.md`), canonical schema specifications (owned by `guide-records.md`), PARA prose note classification/reconciliation (route to `para-vault` in `agent-skills`), or standalone filesystem moves outside work records (route to `manage-file-operations` in `agent-skills`).
+> This workflow owns creating, updating, moving, delegating, closing, reopening, and non-destructively repairing canonical Markdown project, milestone, task, and blocker records. It does NOT own candidate extraction (`workflow-capture.md`), daily plan selection (`workflow-plan.md`), anytime check-in orchestration (`workflow-checkin.md`), canonical schema specifications (owned by `guide-records.md`), vault prose note classification/reconciliation (route to `manage-vault` in `agent-skills`), or standalone filesystem moves outside work records (route to `manage-file-operations` in `agent-skills`).
 
 # Manage records
 
@@ -56,7 +56,7 @@ When a work record (`project-index.md`, milestone, task, or blocker) is reported
    - Normalize the state key (`state`) and canonical value (`not-started` | `in-progress` | `completed` | `cancelled` or `open` | `resolved`).
    - Ensure required scalar keys (`id`, `type`, `title`, `owner`, `state`, `record_version: 2`) and the top-level `# <title>` heading are present.
    - Repair reciprocal project/milestone wiki-links and `<!-- ref: UUID -->` / `<!-- id: UUID -->` comments.
-3. Preserve all user prose, body notes, checkboxes, and extra lines byte-for-byte, and leave `para-vault` prose notes and non-work-record files untouched (route standalone non-record file moves to `manage-file-operations` in `agent-skills`).
+3. Preserve all user prose, body notes, checkboxes, and extra lines byte-for-byte, and leave `manage-vault` prose notes and non-work-record files untouched (route standalone non-record file moves to `manage-file-operations` in `agent-skills`).
 4. Re-validate the repaired file and report the exact fixes applied.
 
 ## 5. Transactional persistence

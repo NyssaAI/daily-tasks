@@ -5,7 +5,7 @@
 
 ## Vault structure and paths
 
-Daily Tasks operates on a bound vault context using the canonical 5-root model: `vault_root` (the user or shared vault directory), `projectsRoot` (default `1-projects` inside `vault_root`), `dailyPlansRoot` (default `2-areas/daily-plans` inside `vault_root` for `<dailyPlansRoot>/YYYY.MM.DD-daily-plan.md`), `user_home` (`~/.nyssa-ai/daily-tasks/` for configuration and secrets, with optional `repo_root` override), and `runtime_root` (for mutable operational state such as `fetch-cursors.json`, `suggestions.json`, and `decision-log.json`). Zero `.nyssa-ai/` directories are ever created inside `vault_root`, and every session binds to a single `vault_root` without mixing inventories across vaults.
+Daily Tasks operates on a bound vault context using the canonical Three-Scope model: `vault_root` (the user or shared vault directory), `projectsRoot` (default `1-projects` for PARA vaults or `projects` for standard non-PARA vaults), `dailyPlansRoot` (default `2-areas/daily-plans` for PARA vaults or `daily-plans` for standard non-PARA vaults for `<dailyPlansRoot>/YYYY.MM.DD-daily-plan.md`), `Global` (`~/.nyssa-ai/daily-tasks/` and `~/.nyssa-ai/shared/vaults.json` for configuration and secrets, with optional `Project` `<repo_root>/.nyssa-ai/` override), and Global `runtime_root` (for mutable operational state such as `fetch-cursors.json`, `suggestions.json`, and `decision-log.json`). Zero `.nyssa-ai/` directories are ever created inside `vault_root`, and every session binds to a single `vault_root` without mixing inventories across vaults.
 
 ### Project directory layout
 

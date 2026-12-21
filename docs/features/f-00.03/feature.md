@@ -1,7 +1,7 @@
 ---
 id: F-00.03
 group: "00"
-status: implemented
+status: completed
 ---
 
 # F-00.03 Credential Privacy & Read-Only Communication Connections
@@ -56,4 +56,4 @@ Users want incoming emails and chat messages to inform their daily planning with
 
 ## Dependencies
 
-- [F-00.01: Vault, Identity & Template Setup](../f-00.01/feature.md)
+- [F-00.01: Configure Personal Vault and Templates](../f-00.01/feature.md)

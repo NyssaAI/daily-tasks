@@ -58,6 +58,8 @@ jobs:
       - run: uv run python scripts/assemble.py write
       - run: uv run python scripts/assemble.py check
       - run: uv run python scripts/validate.py
+      - run: uv run python evals/waza_runner.py preflight --require-waza-cli
+      - run: uv run python evals/grade_golden.py --self-test .
       - name: Run offline Waza preflight, mock trigger, and token budget checks
         shell: python
         run: |

@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -38,6 +38,42 @@ jobs:
           name: plugin-release-archives
           path: .temp/dist/archives/*
           if-no-files-found: error
+      - name: Create or update GitHub Release with deterministic archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          MANIFEST="plugin.json"
+          MANIFEST_VERSION=$(python3 -c "import json; print(json.load(open('$MANIFEST'))['version'])")
+          EXPECTED_TAG="v${MANIFEST_VERSION}"
+          if [[ "$REF_NAME" == v* ]] && [ "$REF_NAME" != "$EXPECTED_TAG" ]; then
+            echo "Tag $REF_NAME does not match $MANIFEST version ($EXPECTED_TAG)"
+            exit 1
+          fi
+          if ! TAG_COMMIT=$(git rev-parse -q --verify "refs/tags/${EXPECTED_TAG}^{commit}"); then
+            echo "Refusing GitHub Release: git tag ${EXPECTED_TAG} must exist and point to HEAD."
+            exit 1
+          fi
+          HEAD_COMMIT=$(git rev-parse HEAD)
+          if [ "$TAG_COMMIT" != "$HEAD_COMMIT" ]; then
+            echo "Refusing GitHub Release: git tag ${EXPECTED_TAG} (${TAG_COMMIT}) does not point to HEAD (${HEAD_COMMIT})."
+            exit 1
+          fi
+          shopt -s nullglob
+          ARCHIVES=(.temp/dist/archives/*)
+          if [ "${#ARCHIVES[@]}" -eq 0 ]; then
+            echo "No release archives found in .temp/dist/archives/"
+            exit 1
+          fi
+          if gh release view "$EXPECTED_TAG" >/dev/null 2>&1; then
+            gh release upload "$EXPECTED_TAG" "${ARCHIVES[@]}" --clobber
+          else
+            gh release create "$EXPECTED_TAG" "${ARCHIVES[@]}" \
+              --title "$EXPECTED_TAG" \
+              --generate-notes \
+              --latest
+          fi
       - name: Verify tag matches plugin.json and notify marketplace (fail-closed)
         env:
           GH_TOKEN: ${{ secrets.NYSSA_AI_MARKETPLACE_TOKEN }}
@@ -58,9 +94,12 @@ jobs:
             echo "Tag $REF_NAME does not match $MANIFEST version ($EXPECTED_TAG)"
             exit 1
           fi
-          TAG_COMMIT=$(git rev-parse -q --verify "refs/tags/${EXPECTED_TAG}^{commit}" || true)
+          if ! TAG_COMMIT=$(git rev-parse -q --verify "refs/tags/${EXPECTED_TAG}^{commit}"); then
+            echo "Refusing marketplace dispatch: git tag ${EXPECTED_TAG} must exist and point to HEAD."
+            exit 1
+          fi
           HEAD_COMMIT=$(git rev-parse HEAD)
-          if [ -z "$TAG_COMMIT" ] || [ "$TAG_COMMIT" != "$HEAD_COMMIT" ]; then
+          if [ "$TAG_COMMIT" != "$HEAD_COMMIT" ]; then
             echo "Refusing marketplace dispatch: git tag ${EXPECTED_TAG} must exist and point to HEAD (${HEAD_COMMIT})."
             exit 1
           fi

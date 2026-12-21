@@ -8,7 +8,7 @@ Public interface:
 +-- test_adjudicate_suggestions_no_verdicts_keeps_everything_pending()
 `-- test_adjudicate_suggestions_reject_logs_without_record_change()
 
-Suggestion adjudication tests against the `docs/specs` state graph and suggestions examples.
+Suggestion adjudication tests against the `test/fixtures` state graph and suggestions examples.
 """
 
 from collections.abc import Callable, Iterator

@@ -96,10 +96,10 @@ The planning session operates as a deterministic tool service with explicit sepa
 - **`CommunicationClient`** (`CommunicationClientGmail`, `CommunicationClientSlack`, and existing assistant-connected communication sources): Read-only clients fetching messages incrementally since last `FetchCursor` (or bounded to the configured initial lookback window, defaulting to 7 days, on the first pull).
 - **`FileStore`** (`FileStoreLocal`): Authorized to apply validated `RecordChange` edits and daily plans inside `vault_root` exclusively following explicit user adjudication.
 
-### Session Lifecycle & 5-Root Persistence Rules
+### Session Lifecycle & Three-Scope Persistence Rules
 
-- **Canonical Vault State (`vault_root`)**: Markdown records in `1-projects/` and `2-areas/daily-plans/`. Zero `.nyssa-ai/` files or runtime state live inside `vault_root`.
-- **Configuration (`user_home` -> `repo_root`)**: User and vault bindings live in `~/.nyssa-ai/daily-tasks/config.json` (and optional `<repo_root>/.nyssa-ai/daily-tasks/config.json`, with read-only legacy fallback to `profile.json`).
+- **Canonical Vault State (`vault_root`)**: Markdown records in `1-projects/` and `2-areas/daily-plans/` (PARA preset) or `projects/` and `daily-plans/` (standard non-PARA preset). Zero `.nyssa-ai/` files or runtime state live inside `vault_root`.
+- **Configuration (`Global` -> `Project`)**: User and vault bindings live in `~/.nyssa-ai/daily-tasks/config.json` and `~/.nyssa-ai/shared/vaults.json` (plus optional `<repo_root>/.nyssa-ai/daily-tasks/config.json` and `<repo_root>/.nyssa-ai/vaults.json`, with read-only legacy fallback to `profile.json`).
 - **Mutable Operational State (`runtime_root`)**: Session snapshots (`sessions/`), per-source fetch cursors (`fetch-cursors.json`), pending suggestions (`suggestions.json`), append-only `decision-log.json`, and opt-in usage telemetry (`usage/events.jsonl`, disabled by default) live strictly in `runtime_root`.
 - **Context Budget**: Messages passed to the assistant are trimmed (sender, subject, short snippet, linked task IDs, signal flags).
 - **Stage-Gated Tools**: Calls made out of sequence return a structured `refused` response naming the expected next tool.
@@ -132,6 +132,11 @@ Foundational domain concepts and end-to-end macro-flows are maintained in `docs/
 
 The feature catalog and detailed feature guides are maintained in [features.md](features.md) and `docs/features/`.
 
-## Tech Stack
+## Architecture & Runtime Constraints
 
-Runtime, framework, persistence, tooling, and environment choices are maintained separately in [tech-stack.md](tech-stack.md).
+- **Runtime & Packaging**: Python `>=3.12` managed via `uv` and `hatchling`, exposing the stdio JSON-RPC 2.0 MCP server (`daily-tasks-mcp`) alongside the encapsulated `skills/daily-tasks/` facade and tracked `harness-adapter` manifests.
+- **Zero Server-Side LLM Calls**: The Python MCP server is 100% deterministic (`asyncio` state machine and regex/token pre-matching) and requires no server-side LLM API keys; no `langgraph` or `dspy` runtime is used.
+- **Strict Validation & Result Contracts**: Immutable domain records and boundary payloads use Pydantic `>=2.10` (`pydantic.dataclasses` with `UUID7`, RFC 8259 JSON compliance, and `RecordKind` discrimination) paired with explicit `Result[T, Error]` (`nyssa-ai-result`) error handling.
+- **Pure Stdout & Masked Secrets**: Structured diagnostic logs (`nyssa-ai-logging`) write strictly to `sys.stderr` so `sys.stdout` stays pure for MCP JSON-RPC frames. Credentials and OAuth tokens are managed through `nyssa-ai-configuration` (`KeyringInMemory` secret holding and sensitive field masking).
+- **Non-Destructive Markdown Preservation**: All record mutations preserve unrelated lines, whitespace, user notes, and comments byte-for-byte via the CST engine, writing to disk only after explicit user adjudication.
+- **Three-Scope Path Isolation**: Canonical Markdown records live in `vault_root` with zero `.nyssa-ai/` files; configuration layers `Global` (`~/.nyssa-ai/`) to `Project` (`<repo_root>/.nyssa-ai/`); mutable operational state (`fetch-cursors.json`, `suggestions.json`, `decision-log.json`, `sessions/`, `backups/`, opt-in `usage/events.jsonl`, and `.venv/`) lives strictly in `runtime_root` (resolved via `--runtime-root` -> `NYSSA_RUNTIME_ROOT` -> persona `cwd` with `SOUL.md` + `IDENTITY.md` -> configured `runtimeRoot` / `~/.nyssa-ai/daily-tasks/runtime/`, never inside `repo_root` or `vault_root`).

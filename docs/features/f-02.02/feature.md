@@ -1,7 +1,7 @@
 ---
 id: F-02.02
 group: "02"
-status: implemented
+status: completed
 ---
 
 # F-02.02 Three-Screen Daily Planning & Day Assignment
@@ -57,5 +57,5 @@ Users need a fast, predictable daily planning ritual that carries forward unfini
 ## Dependencies
 
 - [F-00.02: Canonical Work Record Persistence & Non-Destructive Updates](../f-00.02/feature.md)
-- [F-01.02: Project, Milestone, Task & Blocker Lifecycle Management](../f-01.02/feature.md)
+- [F-01.02: Update Canonical Work Record Lifecycles](../f-01.02/feature.md)
 - [F-02.01: Communication Correlation & Update Suggestions](../f-02.01/feature.md)

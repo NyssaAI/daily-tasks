@@ -1,5 +1,5 @@
-name: daily-tasks-setup-personal-only
-description: Verify first-use personal setup saves only the requested preferences in an isolated home.
+name: daily-tasks-behavior
+description: Verify isolated Daily Tasks setup, PARA rollover and state updates, and standard non-PARA vault behavior against golden records.
 skill: daily-tasks
 schemaVersion: "1.4"
 version: "1.0"
@@ -15,6 +15,6 @@ metrics:
   - name: task_completion
     weight: 1.0
     threshold: 1.0
-    description: All personal-only setup assertions pass with no workspace configuration or artifacts.
+    description: All behavioral and golden-record assertions pass with zero Three-Scope or schema drift.
 tasks:
-  - "tasks/behavior/personal-only.yaml"
+  - "tasks/behavior/*.yaml"

@@ -60,7 +60,11 @@ def tree(directory: Path, prefix: str = "", exclude_private: bool = False) -> di
     for item in sorted(directory.iterdir(), key=lambda p: p.name):
         if item.name in {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}:
             continue
-        if exclude_private and (item.name in _EXCLUDED_DIRS or item.name in _EXCLUDED_PRIVATE_FILES):
+        if exclude_private and (
+            item.name in _EXCLUDED_DIRS
+            or item.name in _EXCLUDED_PRIVATE_FILES
+            or item.name.endswith(".egg-info")
+        ):
             continue
         name = f"{prefix}{item.name}"
         if item.is_symlink():
@@ -173,7 +177,7 @@ def build_packages(root: Path = ROOT) -> tuple[dict[str, str], dict[str, dict[st
         "LICENSE": (resolved_root / "LICENSE").read_text(encoding="utf-8").replace("\r\n", "\n"),
         "pyproject.toml": (resolved_root / "pyproject.toml").read_text(encoding="utf-8").replace("\r\n", "\n"),
     }
-    for folder in ("skills", "src"):
+    for folder in ("skills", "src", "rules"):
         shared.update(tree(resolved_root / folder, f"{folder}/", exclude_private=True))
 
     portable = {**shared, **manifests}

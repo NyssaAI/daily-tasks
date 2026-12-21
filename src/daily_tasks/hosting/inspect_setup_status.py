@@ -1,4 +1,4 @@
-"""Responsibility: Inspect Schema Version 2 Daily Tasks setup gates for a vault without mutating disk.
+"""Responsibility: Inspect Schema Version 2 Daily Tasks setup gates and Three-Scope layout without mutating disk.
 Public interface:
 +-- build_sources_config(existing_sources, spec)
 `-- inspect_setup_status(store, templates, overrides, vault_root, status_tool)
@@ -8,24 +8,27 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Final
 
 from nyssa_ai_result import ErrorCategory, Result, fail, ok
 from pydantic import JsonValue
 
 from daily_tasks.hosting.detect_host_timezone import detect_host_timezone
 from daily_tasks.hosting.profile_store import ProfileStore
-from daily_tasks.hosting.resolve_runtime_root import is_agent_runtime_root
-from daily_tasks.hosting.resolve_server_settings import (
-    DEFAULT_DAILY_PLANS_RELATIVE,
-    DEFAULT_PROJECTS_ROOT,
-    resolve_server_settings,
+from daily_tasks.hosting.resolve_runtime_root import is_agent_runtime_root, resolve_runtime_root
+from daily_tasks.hosting.resolve_server_settings import resolve_server_settings
+from daily_tasks.hosting.setup_doctor_chat import (
+    build_scope_checks,
+    default_ui_mode,
+    render_chat_summary_markdown,
 )
 from daily_tasks.hosting.types import ServerOverrides
+from daily_tasks.hosting.vault_layout_resolver import (
+    VaultRegistry,
+    check_vault_hygiene,
+    resolve_vault_layout,
+)
 from daily_tasks.records.template_synchronizer import TemplateSynchronizer
 from daily_tasks.transports.mcp.types import VaultSetupSpec
-
-_DEFAULT_TEMPLATES_DIR: Final = "./3-resources/templates"
 
 
 def _extract_str(data: Mapping[str, JsonValue], *keys: str) -> str | None:
@@ -54,6 +57,18 @@ def _sources_valid(sources_map: JsonValue) -> bool:
         key in sources_map
         for key in ("harnessConnections", "standaloneSources", "disabledSources", "gmail", "slack", "outlook", "teams")
     )
+
+
+def _sources_summary(sources_map: JsonValue) -> dict[str, JsonValue]:
+    if not isinstance(sources_map, dict):
+        return {"harness_connections": [], "standalone_sources": [], "disabled_sources": []}
+    raw_harness = sources_map.get("harnessConnections")
+    harness = raw_harness if isinstance(raw_harness, list) else []
+    return {
+        "harness_connections": list(harness),
+        "standalone_sources": list(_extract_str_list(sources_map.get("standaloneSources"))),
+        "disabled_sources": list(_extract_str_list(sources_map.get("disabledSources"))),
+    }
 
 
 def build_sources_config(existing_sources: JsonValue, spec: VaultSetupSpec) -> Result[dict[str, JsonValue]]:
@@ -90,6 +105,7 @@ def build_sources_config(existing_sources: JsonValue, spec: VaultSetupSpec) -> R
 def _resolve_candidate_vault(
     vault_root: str | None,
     overrides: ServerOverrides,
+    store: ProfileStore,
     user_v2: Mapping[str, JsonValue],
 ) -> Result[Path | None]:
     raw: Path | None = None
@@ -101,7 +117,11 @@ def _resolve_candidate_vault(
     elif overrides.vault_root is not None:
         raw = overrides.vault_root.expanduser()
     else:
-        stored = _extract_str(user_v2, "defaultVaultRoot") or _extract_str(user_v2, "vaultRoot")
+        registry = VaultRegistry(config_dir=store.user_dir, repo_root=overrides.repo_root)
+        reg_res = registry.read_default_vault_root()
+        if not reg_res.ok:
+            return fail(reg_res.message, reg_res.category)
+        stored = reg_res.value or _extract_str(user_v2, "defaultVaultRoot") or _extract_str(user_v2, "vaultRoot")
         if stored is None:
             return ok(None)
         raw = Path(stored).expanduser()
@@ -125,46 +145,74 @@ def inspect_setup_status(
     vault_root: str | None,
     status_tool: str,
 ) -> Result[dict[str, JsonValue]]:
-    """Inspect `user_home` / `repo_root` Schema Version 2 `config.json`, templates, and all four setup gates."""
+    """Inspect Three-Scope Schema Version 2 `config.json`, shared `vaults.json`, templates, and all four setup gates."""
     user_raw = store.read_raw(store.user_profile_path)
     if not user_raw.ok:
         return fail(user_raw.message, user_raw.category)
     user_doc = user_raw.value
     user_v2 = user_doc if isinstance(user_doc, dict) and user_doc.get("schema_version") == 2 else {}
 
-    vault_res = _resolve_candidate_vault(vault_root, overrides, user_v2)
+    vault_res = _resolve_candidate_vault(vault_root, overrides, store, user_v2)
     if not vault_res.ok:
         return fail(vault_res.message, vault_res.category)
     resolved_vault = vault_res.value
     host_tz = detect_host_timezone()
     host_tz_ambiguous = host_tz in {None, "UTC", "Etc/UTC"}
+    rt_res = resolve_runtime_root(
+        explicit=overrides.runtime_root,
+        configured=_extract_str(user_v2, "runtimeRoot"),
+        config_dir=store.user_dir,
+        repo_root=overrides.repo_root,
+    )
+    resolved_runtime = rt_res.value if rt_res.ok else (store.user_dir / "runtime").resolve()
 
     if resolved_vault is None:
+        unbound_checks: list[JsonValue] = list(
+            build_scope_checks(store, None, resolved_runtime, overrides.repo_root, ())
+        )
+        unbound_payload: dict[str, JsonValue] = {
+            "setup_complete": False,
+            "vault_bound": False,
+            "user_config_path": store.user_config_path.as_posix(),
+            "user_profile_path": store.user_profile_path.as_posix(),
+            "user_profile_v2_present": bool(user_v2),
+            "host_timezone": host_tz,
+            "host_timezone_needs_user_confirmation": host_tz_ambiguous,
+            "ui_mode": default_ui_mode(),
+            "scope_checks": unbound_checks,
+            "folder_case_warnings": [],
+            "missing_gates": ["vault_root_unbound", "schema_v2_profiles", "templates_baseline", "sources"],
+            "next_action": (
+                "Ask the user which absolute vault directory to bind as vault_root, confirm identity, "
+                "IANA timezone, and Email/Chat connector choices, then call "
+                "daily_tasks_configure_vault(confirmed=true, ...)."
+            ),
+        }
+        unbound_payload["chat_summary_markdown"] = render_chat_summary_markdown(unbound_payload)
         return ok(
             {
                 "tool": status_tool,
                 "status": "ok",
                 "message": "Daily Tasks setup is incomplete: no vault_root is bound yet.",
-                "payload": {
-                    "setup_complete": False,
-                    "vault_bound": False,
-                    "user_config_path": store.user_config_path.as_posix(),
-                    "user_profile_path": store.user_profile_path.as_posix(),
-                    "user_profile_v2_present": bool(user_v2),
-                    "host_timezone": host_tz,
-                    "host_timezone_needs_user_confirmation": host_tz_ambiguous,
-                    "missing_gates": ["vault_root_unbound", "schema_v2_profiles", "templates_baseline", "sources"],
-                    "next_action": (
-                        "Ask the user which absolute vault directory to bind as vault_root, confirm identity, "
-                        "IANA timezone, and Email/Chat connector choices, then call "
-                        "daily_tasks_configure_vault(confirmed=true, ...)."
-                    ),
-                },
+                "payload": unbound_payload,
             }
         )
 
     layered_res = store.read_layered(resolved_vault)
     layered = layered_res.value if layered_res.ok else {}
+    layout_res = resolve_vault_layout(
+        resolved_vault,
+        config_dir=store.user_dir,
+        repo_root=overrides.repo_root,
+        profile=layered,
+        explicit_projects=overrides.projects_root,
+        explicit_plans=overrides.daily_plans_root,
+    )
+    if not layout_res.ok:
+        return fail(layout_res.message, layout_res.category)
+    vault_layout = layout_res.value
+
+    hygiene_errors, hygiene_warnings = check_vault_hygiene(resolved_vault)
     settings_check = resolve_server_settings(
         resolved_vault,
         ServerOverrides(
@@ -188,17 +236,27 @@ def inspect_setup_status(
         missing_gates.append("templates_baseline")
     if not sources_valid:
         missing_gates.append("sources_configuration")
+    if hygiene_errors:
+        missing_gates.append("vault_nyssa_pollution")
 
     setup_complete = len(missing_gates) == 0
-    layout = (
-        "para" if any((resolved_vault / f).is_dir() for f in ("1-projects", "2-areas", "3-resources")) else "standard"
+    scope_checks: list[JsonValue] = list(
+        build_scope_checks(store, resolved_vault, resolved_runtime, overrides.repo_root, hygiene_errors)
     )
+    folder_warnings: list[JsonValue] = [
+        {"code": w.code, "severity": w.severity, "path": w.path, "message": w.message} for w in hygiene_warnings
+    ]
     payload: dict[str, JsonValue] = {
         "setup_complete": setup_complete,
         "vault_bound": True,
         "vault_root": resolved_vault.as_posix(),
         "vault_exists": resolved_vault.is_dir(),
-        "detected_layout": layout,
+        "detected_layout": vault_layout.preset,
+        "layout_source": vault_layout.source,
+        "ui_mode": default_ui_mode(),
+        "scope_checks": scope_checks,
+        "folder_case_warnings": folder_warnings,
+        "sources_summary": _sources_summary(layered.get("sources")),
         "gates": {
             "mcp_server_live": True,
             "schema_v2_profiles_valid": settings_check.ok,
@@ -210,16 +268,18 @@ def inspect_setup_status(
         "user_profile_path": store.user_profile_path.as_posix(),
         "host_timezone": host_tz,
         "host_timezone_needs_user_confirmation": host_tz_ambiguous,
-        "discovered_existing_templates": dict(templates.discover_existing(resolved_vault, _DEFAULT_TEMPLATES_DIR)),
+        "discovered_existing_templates": dict(
+            templates.discover_existing(resolved_vault, vault_layout.roles.templates_dir)
+        ),
         "proposed_settings": {
             "vault_root": resolved_vault.as_posix(),
             "user_name": _extract_str(layered, "user", "name"),
             "user_email": _extract_str(layered, "user", "email"),
             "timezone": _extract_str(layered, "timezone") or (None if host_tz_ambiguous else host_tz),
             "priorities": list(_extract_str_list(layered.get("priorities"))),
-            "projects_root": _extract_str(layered, "projectsRoot") or DEFAULT_PROJECTS_ROOT,
-            "daily_plans_relative": _extract_str(layered, "dailyPlansRelative") or DEFAULT_DAILY_PLANS_RELATIVE,
-            "templates_dir": _DEFAULT_TEMPLATES_DIR,
+            "projects_root": vault_layout.roles.projects_root,
+            "daily_plans_relative": vault_layout.roles.daily_plans_relative,
+            "templates_dir": vault_layout.roles.templates_dir,
             "initial_lookback_days": 7,
         },
         "next_action": (
@@ -229,6 +289,7 @@ def inspect_setup_status(
             "After explicit user confirmation, call daily_tasks_configure_vault with confirmed=true."
         ),
     }
+    payload["chat_summary_markdown"] = render_chat_summary_markdown(payload)
     status_msg = (
         f"Daily Tasks setup is complete for {resolved_vault.as_posix()}."
         if setup_complete

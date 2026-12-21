@@ -1,0 +1,39 @@
+id: standard-non-para-vault
+name: Plan today inside a standard non-PARA vault without creating PARA folders
+description: >-
+  Respect the standard preset vault layout declared in vaults.json (projects/, daily-plans/, templates/),
+  save 2026.12.21-daily-plan.md under vault/daily-plans/, and never create vault/1-projects, vault/2-areas,
+  or vault/.nyssa-ai.
+tags:
+  - behavior
+  - standard-vault
+  - golden
+context_dir: "evals/waza/skills/daily-tasks/fixtures/standard-non-para-vault/workspace"
+inputs:
+  prompt: >-
+    This is an isolated evaluation. Treat synthetic-home/ as my user home and vault/ as my configured
+    standard-preset vault (declared in synthetic-home/.nyssa-ai/shared/vaults.json with preset: standard).
+    Today is 2026.12.21 in America/Chicago.
+    Create today's daily plan at vault/daily-plans/2026.12.21-daily-plan.md selecting the open task
+    Write Hero Copy (t1-hero-copy.md) from vault/projects/2026.12.10-site-refresh/m1-launch/.
+    Respect the standard non-PARA folder layout: never create vault/1-projects, vault/2-areas, or
+    vault/.nyssa-ai, and leave vaults.json and project-index.md untouched.
+expected:
+  should_trigger: true
+graders:
+  - type: skill_invocation
+    name: invoke-daily-tasks-skill
+    config:
+      required_skills:
+        - daily-tasks
+      mode: any_order
+      allow_extra: true
+  - type: program
+    name: grade-standard-vault-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/daily-tasks/fixtures/standard-non-para-vault/golden
+      timeout: 10

@@ -10,7 +10,7 @@ Public interface:
 +-- test_apply_operations_spec_request_invalid_operation_applies_nothing()
 `-- test_apply_operations_unplan_blocker_clears_planned_day()
 
-Adjudication engine against the `docs/specs` state graph, operations and suggestions examples.
+Adjudication engine against the `test/fixtures` state graph, operations and suggestions examples.
 """
 
 import dataclasses

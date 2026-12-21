@@ -1,4 +1,4 @@
-"""Responsibility: Turn a planning step outcome into the JSON body of a `docs/specs/tool-results.json` result.
+"""Responsibility: Turn a planning step outcome into the JSON body of a `test/fixtures/tool-results.json` result.
 Public interface:
 `-- tool_reply(tool, outcome, session, screen, expected_tool, payload)
 """

@@ -59,6 +59,7 @@ def _copy_repo_fixture(destination: Path) -> None:
         ".gitattributes",
         ".gitignore",
         ".waza.yaml",
+        "AGENTS.md",
         "plugin.json",
         "pyproject.toml",
         "LICENSE",
@@ -85,6 +86,7 @@ def _copy_repo_fixture(destination: Path) -> None:
         destination / "harness-adapters" / "hermes" / "plugin.py",
     )
     shutil.copytree(ROOT / "docs", destination / "docs", ignore=shutil.ignore_patterns("codegraph.db"))
+    shutil.copytree(ROOT / "rules", destination / "rules")
     shutil.copytree(ROOT / "skills", destination / "skills")
     shutil.copytree(ROOT / "evals", destination / "evals")
 
@@ -136,6 +138,7 @@ def test_build_packages_generates_matching_host_manifests_and_clean_bundles() ->
     for fmt, files in packages.items():
         assert "skills/daily-tasks/SKILL.md" in files
         assert "src/daily_tasks/cli.py" in files
+        assert "rules/nyssa-baseline.md" in files
         assert "LICENSE" in files and "Apache License" in files["LICENSE"]
         assert "CHANGELOG.md" not in files
         assert "assembly.json" in files
@@ -256,7 +259,7 @@ def test_hermes_adapter_registers_daily_tasks_skill(tmp_path: Path) -> None:
     hermes_files = packages["hermes"]
 
     for rel, content in hermes_files.items():
-        if rel == "__init__.py" or rel.startswith("skills/"):
+        if rel == "__init__.py" or rel.startswith(("skills/", "rules/")):
             dest = tmp_path / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(content, encoding="utf-8")
@@ -267,14 +270,26 @@ def test_hermes_adapter_registers_daily_tasks_skill(tmp_path: Path) -> None:
     spec.loader.exec_module(hermes_mod)
 
     registered: list[tuple[str, Path]] = []
+    prompt_sections: list[tuple[str, object, dict[str, object]]] = []
 
     class _Context:
         def register_skill(self, name: str, path: Path) -> None:
             registered.append((name, path))
 
+        def register_system_prompt_section(self, name: str, provider: object, **kwargs: object) -> None:
+            prompt_sections.append((name, provider, kwargs))
+
     hermes_mod.register(_Context())
     assert [name for name, _ in registered] == ["daily-tasks"]
     assert registered[0][1].is_file()
+    assert len(prompt_sections) == 1
+    sec_name, provider, sec_kwargs = prompt_sections[0]
+    assert sec_name == "nyssa.baseline"
+    assert sec_kwargs == {"position": "after_memory", "max_chars": 4000}
+    assert callable(provider)
+    rendered = provider()
+    assert isinstance(rendered, str) and rendered.startswith("# NyssaAI Baseline Foundation")
+    assert "trigger: always_on" not in rendered
 
 
 def test_assemble_check_allows_missing_default_dist_and_enforces_explicit_output_dir(
@@ -322,7 +337,7 @@ def test_validate_repository_passes_canonical_source_and_catches_broken_links(tm
 
     (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.0.1**\n", encoding="utf-8")
     (tmp_path / "gemini-extension.json").write_text(
-        json.dumps({"name": "daily-tasks", "version": "0.12.0", "description": "x", "contextFileName": "GEMINI.md"}),
+        json.dumps({"name": "daily-tasks", "version": "0.13.0", "description": "x", "contextFileName": "GEMINI.md"}),
         encoding="utf-8",
     )
     (tmp_path / "harness-adapters" / "hermes" / "__init__.py").write_text("# retired\n", encoding="utf-8")
@@ -345,7 +360,7 @@ def test_validate_repository_enforces_apache_license_and_host_metadata_sync(tmp_
 
     # Remove LICENSE and introduce pyproject license mismatch + host metadata drift
     (tmp_path / "LICENSE").unlink()
-    (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.12.0**\n", encoding="utf-8")
+    (tmp_path / "README.md").write_text("# Daily Tasks\n\nVersion **0.13.0**\n", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text(
         (tmp_path / "pyproject.toml").read_text(encoding="utf-8").replace('license = "Apache-2.0"', 'license = "MIT"'),
         encoding="utf-8",
@@ -388,12 +403,12 @@ def test_evals_report_check_hash_and_summary_counts(capsys: pytest.CaptureFixtur
     assert report_mod.main(["summary", "--no-code-tests"]) == 0
     summary_payload = json.loads(capsys.readouterr().out)
     assert summary_payload["candidate_sha256"] == digest_out
-    assert summary_payload["suite_revision"] == "0.12.0"
+    assert summary_payload["suite_revision"] == "0.13.0"
     assert summary_payload["release_ready"] is False
     assert "code_tests" not in summary_payload["suites"]
     assert summary_payload["suites"]["host_matrix"]["total"] == 11
-    assert summary_payload["suites"]["waza"]["total"] == 19
-    assert summary_payload["suites"]["waza"]["not_run"] == 19
+    assert summary_payload["suites"]["waza"]["total"] == 21
+    assert summary_payload["suites"]["waza"]["not_run"] == 21
     manifests = [entry["manifest"] for entry in summary_payload["waza"]]
     assert manifests == [
         "evals/waza/skills/daily-tasks/eval.yaml",
@@ -450,6 +465,7 @@ def test_validate_repository_rejects_self_loaded_roots_loose_files_and_bad_gitat
 
     (tmp_path / ".agents").mkdir()
     (tmp_path / ".hermes").mkdir()
+    (tmp_path / ".opencode-plugin").mkdir()
     (tmp_path / "adapters").mkdir()
     (tmp_path / "artifacts").mkdir()
     (tmp_path / "unexpected-top-dir").mkdir()
@@ -459,6 +475,7 @@ def test_validate_repository_rejects_self_loaded_roots_loose_files_and_bad_gitat
     errors = validate_mod.validate_repository(tmp_path)
     assert any(".agents/" in err for err in errors)
     assert any(".hermes/" in err for err in errors)
+    assert not any(".opencode-plugin/" in err for err in errors)
     assert any("Retired adapters/" in err for err in errors)
     assert any("Retired artifacts/" in err for err in errors)
     assert any("unexpected-top-dir/" in err for err in errors)
@@ -492,10 +509,12 @@ def test_validate_repository_enforces_docs_lockdown_codegraph_gitignore_and_link
         encoding="utf-8",
     )
     (tmp_path / "docs" / "roadmap.md").write_text("# Disallowed\n", encoding="utf-8")
+    (tmp_path / "docs" / "tech-stack.md").write_text("# Retired\n", encoding="utf-8")
     (tmp_path / "docs" / "reviews").mkdir()
+    (tmp_path / "docs" / "diagrams").mkdir()
+    (tmp_path / "docs" / "specs").mkdir()
     (tmp_path / "docs" / "code-map").mkdir()
     (tmp_path / "docs" / "code-map" / "codegraph.db").write_bytes(b"sqlite")
-    (tmp_path / "docs" / "specs" / "prose.md").write_text("# Not JSON\n", encoding="utf-8")
     (tmp_path / ".gitignore").write_text(".temp/\ndocs/\n!docs/code-map/codegraph.db\n", encoding="utf-8")
     (tmp_path / "src").mkdir()
 
@@ -506,8 +525,10 @@ def test_validate_repository_enforces_docs_lockdown_codegraph_gitignore_and_link
     assert not any("missing-inline.md" in err for err in errors)
     assert not any("missing-fenced.md" in err for err in errors)
     assert any("docs/roadmap.md" in err for err in errors)
+    assert any("docs/tech-stack.md" in err for err in errors)
     assert any("docs/reviews/" in err for err in errors)
-    assert any("docs/specs/prose.md" in err for err in errors)
+    assert any("docs/diagrams/" in err for err in errors)
+    assert any("docs/specs/" in err for err in errors)
     assert any(".gitignore must not ignore docs/" in err for err in errors)
     assert any(".gitignore must never whitelist CodeGraph databases" in err for err in errors)
     assert any("Retired docs/code-map/ directory must not exist" in err for err in errors)
@@ -520,6 +541,7 @@ def test_validate_repository_enforces_test_isolation(tmp_path: Path) -> None:
     (tmp_path / "test" / "unit").mkdir(parents=True)
     (tmp_path / "test" / "use_case").mkdir(parents=True)
     (tmp_path / "test" / "e2e").mkdir(parents=True)
+    (tmp_path / "test" / "fixtures").mkdir(parents=True)
     (tmp_path / "test" / "unit" / "test_ok.py").write_text(
         "def test_ok() -> None:\n    assert True\n",
         encoding="utf-8",
@@ -565,7 +587,7 @@ def test_validate_repository_enforces_skill_bom_description_scope_verification_a
     skill_md = tmp_path / "skills" / "daily-tasks" / "SKILL.md"
     long_desc = "x" * 1025
     skill_md.write_text(
-        f"---\nname: daily-tasks\nversion: 0.12.0\ndescription: {long_desc}\n---\n\n# Daily Tasks\n",
+        f"---\nname: daily-tasks\nversion: 0.13.0\ndescription: {long_desc}\n---\n\n# Daily Tasks\n",
         encoding="utf-8",
     )
     (tmp_path / "skills" / "daily-tasks" / "agents").mkdir()

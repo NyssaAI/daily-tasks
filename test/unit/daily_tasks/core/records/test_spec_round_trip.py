@@ -4,7 +4,7 @@ Public interface:
 +-- test_spec_example_round_trip_preserves_json(name)
 `-- test_spec_types_cover_every_spec_file()
 
-Round-trip parity between `docs/specs/*.json` and the core record, communication, and planning payloads.
+Round-trip parity between `test/fixtures/*.json` and the core record, communication, and planning payloads.
 """
 
 import json

@@ -118,6 +118,7 @@ def source_inventory() -> dict[str, str]:
     for top in (
         "skills",
         "src",
+        "rules",
         "scripts",
         "harness-adapters",
         "docs",

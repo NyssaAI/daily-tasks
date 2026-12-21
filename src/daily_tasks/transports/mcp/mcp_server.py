@@ -25,6 +25,7 @@ from daily_tasks.transports.mcp.tool_definitions import (
     SETUP_STATUS_TOOL,
     SETUP_TOOL_DEFINITIONS,
     TOOL_DEFINITIONS,
+    WEB_CONFIG_TOOL,
 )
 from daily_tasks.transports.mcp.types import VaultSetupSpec
 
@@ -227,6 +228,17 @@ class McpServer:
             return self._setup.setup_status(_string(arguments, "vault_root"))
         if name == CONFIGURE_VAULT_TOOL and self._setup is not None:
             return _call_configure_vault(self._setup, arguments)
+        if name == WEB_CONFIG_TOOL and self._setup is not None:
+            action = _string(arguments, "action")
+            if action not in {"start", "status", "stop"}:
+                return None
+            vault_arg = arguments.get("vault_root")
+            if vault_arg is not None and not isinstance(vault_arg, str):
+                return None
+            port_val = arguments.get("port", 0)
+            if not isinstance(port_val, int) or isinstance(port_val, bool) or port_val < 0 or port_val > 65535:
+                return None
+            return self._setup.web_config(action, _string(arguments, "vault_root"), port_val)
         if name == SECRET_TOOL and self._secrets is not None:
             namespace, key = _string(arguments, "namespace"), _string(arguments, "key")
             if not namespace or not key:

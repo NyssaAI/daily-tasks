@@ -1,6 +1,6 @@
 [project]
 name = "daily-tasks"
-version = "0.12.0"
+version = "0.13.0"
 description = "Daily Tasks planning session MCP server domain models"
 readme = "README.md"
 license = "Apache-2.0"
@@ -34,13 +34,13 @@ packages = ["src/daily_tasks"]
 [tool.pytest.ini_options]
 testpaths = ["test/unit", "test/use_case"]
 pythonpath = ["src"]
-addopts = "-p no:cacheprovider"
+addopts = "-p no:cacheprovider --basetemp=.temp/tests"
 
 [tool.ruff]
 line-length = 120
 target-version = "py312"
 src = ["src", "test/unit/daily_tasks", "test/use_case/daily_tasks"]
-include = ["src/daily_tasks/**/*.py", "test/**/*.py", "scripts/**/*.py", "harness-adapters/**/*.py", "evals/report.py"]
+include = ["src/daily_tasks/**/*.py", "test/**/*.py", "scripts/**/*.py", "harness-adapters/**/*.py", "evals/*.py"]
 cache-dir = ".temp/ruff"
 
 [tool.ruff.lint]

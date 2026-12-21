@@ -1,10 +1,10 @@
 ---
 name: daily-tasks
 description: >-
-  **ORCHESTRATOR SKILL** — Manage personal projects, milestones, accepted tasks, external blockers, daily plans, and anytime check-ins using editable Markdown records and the daily-tasks MCP server.
+  **ORCHESTRATOR SKILL**: Manage personal projects, milestones, accepted tasks, external blockers, daily plans, and anytime check-ins using editable Markdown records and the daily-tasks MCP server.
   USE FOR: "set up Daily Tasks", "capture possible tasks from notes", "create or update a project, milestone, or task", "fix malformed record files", "plan my day", or "check in and reconcile edits".
   INVOKES: references/workflow-setup.md, references/workflow-capture.md, references/workflow-records.md, references/workflow-plan.md, references/workflow-checkin.md, daily_tasks_* MCP tools.
-  DO NOT USE FOR: calendar time-blocking or scheduling work into available time slots, PARA vault knowledge note filing (route to para-vault), standalone file moves outside work records (route to manage-file-operations), or personal voice drafting (route to write-like-me).
+  DO NOT USE FOR: calendar time-blocking or scheduling work into available time slots, vault knowledge note filing (route to manage-vault), standalone file moves outside work records (route to manage-file-operations), or personal voice drafting (route to write-like-me).
 ---
 
 # Daily Tasks
@@ -12,7 +12,7 @@ description: >-
 > [!IMPORTANT] Scope Directive
 > `daily-tasks` is the encapsulated facade skill for personal work planning, candidate capture, structured `RecordKind` Markdown work records (`project`, `milestone`, `task`, `blocker`, `daily-plan`), daily plan selection, and anytime check-ins inside `vault_root` via the `daily-tasks` MCP server.
 > - **Calendar time-blocking, duration estimation, or scheduling into time slots**: out of scope.
-> - **General PARA prose/knowledge note classification** (`0-inbox/`, `2-areas/` non-plan notes, `3-resources/`, `4-archives/`), MOC navigation repair, prose note reconciliation, or email/calendar source-record filing: route to **`para-vault`** (`agent-skills`).
+> - **General vault prose/knowledge note classification** (`0-inbox/`, `2-areas/` non-plan notes, `3-resources/`, `4-archives/`), MOC navigation repair, prose note reconciliation, or email/calendar source-record filing: route to **`manage-vault`** (`agent-skills`).
 > - **Standalone safe filesystem moves, renames, copies, or collision recovery** outside `daily-tasks` MCP record operations: route to **`manage-file-operations`** (`agent-skills`).
 > - **Drafting outbound emails or messages in the user's personal voice**: route to **`write-like-me`** (`agent-skills`).
 
@@ -28,23 +28,24 @@ Supply capabilities to the calling agent; do not assume its persona or autonomou
 | Select daily work or change today's list | [Daily plan](references/workflow-plan.md) | [Planning flow](references/guide-planning-flow.md), [Response conventions](references/guide-response-conventions.md), [MCP / CLI interface](references/guide-cli.md) |
 | Report progress, reconcile edits, resume or check in | [Check-in](references/workflow-checkin.md) | [Operations](references/guide-operations.md), [Planning flow](references/guide-planning-flow.md), [Response conventions](references/guide-response-conventions.md) |
 
-Bundled formatting templates live in `assets/`: [project-index.md](assets/project-index.md), [milestone.md](assets/milestone.md), [task.md](assets/task.md), [blocker.md](assets/blocker.md), [daily-plan.md](assets/daily-plan.md), and [plan-day-select-tasks-screen.md](assets/plan-day-select-tasks-screen.md).
+Bundled formatting templates and vault layout schemas live in `assets/`: [project-index.md](assets/project-index.md), [milestone.md](assets/milestone.md), [task.md](assets/task.md), [blocker.md](assets/blocker.md), [daily-plan.md](assets/daily-plan.md), [plan-day-select-tasks-screen.md](assets/plan-day-select-tasks-screen.md), [vault-schema.schema.json](assets/vault-schema.schema.json), [preset-para.json](assets/preset-para.json), and [preset-standard.json](assets/preset-standard.json).
 
 ## Mandatory Full-Setup Gate
 
 Downstream workflows ([Capture](references/workflow-capture.md), [Records](references/workflow-records.md), [Daily plan](references/workflow-plan.md), [Check-in](references/workflow-checkin.md)) require all four setup gates to pass via `daily_tasks_setup_status(vault_root="<vaultPath>")`:
 1. **Live MCP tools**: `daily_tasks_*` tools are registered and callable in the active harness (`tool_search` / `catalog.search("daily_tasks")` when deferred loading is enabled).
-2. **Schema Version 2 configuration**: `~/.nyssa-ai/daily-tasks/config.json` (`user_home` -> `repo_root`, read-only fallback to legacy `profile.json`) resolves `user.email`, an explicit IANA `timezone` (not `"system"`), `projectsRoot` (`1-projects`), and `dailyPlansRelative` (`2-areas/daily-plans`), with zero `.nyssa-ai/` directories inside `vault_root` and no agent persona root (`SOUL.md` + `IDENTITY.md`) bound as `vault_root`.
+2. **Schema Version 2 configuration**: `~/.nyssa-ai/daily-tasks/config.json` and `~/.nyssa-ai/shared/vaults.json` (`Global` -> `Project`, read-only fallback to legacy `profile.json`) resolve `user.email`, an explicit IANA `timezone` (not `"system"`), `projectsRoot` (`1-projects` for PARA, `projects` for standard non-PARA), and `dailyPlansRelative` (`2-areas/daily-plans` for PARA, `daily-plans` for standard non-PARA), with zero `.nyssa-ai/` directories inside `vault_root` and no agent persona root (`SOUL.md` + `IDENTITY.md`) bound as `vault_root`.
 3. **Vault templates baseline**: Active formatting templates in `<vault_root>` and `~/.nyssa-ai/daily-tasks/templates/updates.json` exist.
 4. **Communication sources configured**: Connector selections and `initialLookbackDays` are recorded under `sources` in `config.json`.
 
-If any gate fails, halt downstream work and run [Setup](references/workflow-setup.md) (`daily_tasks_configure_vault(confirmed=true, ...)`). See [MCP / CLI interface](references/guide-cli.md) for the complete 5-root resolution rules (`user_home`, `repo_root`, `vault_root`, `runtime_root`, `plugin_root`) and full MCP tool matrix.
+If any gate fails, halt downstream work and run [Setup](references/workflow-setup.md) (`daily_tasks_configure_vault(confirmed=true, ...)` or `daily_tasks_web_config(action="start")`). See [MCP / CLI interface](references/guide-cli.md) for the complete Three-Scope resolution rules (`Global`, `Project`, `Vault`, plus Global `runtime_root` and read-only `plugin_root`) and full MCP tool matrix.
 
 ## MCP Server & Presentation Boundaries
 
 | MCP Tool | Purpose |
 | :--- | :--- |
-| `daily_tasks_setup_status` / `daily_tasks_configure_vault` | Inspect the 4 setup gates read-only; write Schema v2 `config.json` and seed templates (`confirmed=true`). |
+| `daily_tasks_setup_status` / `daily_tasks_configure_vault` | Inspect the 4 setup gates read-only (with GFM tables); write Schema v2 `config.json` + shared `vaults.json` and seed templates (`confirmed=true`). |
+| `daily_tasks_web_config` | Start, inspect, or stop the loopback-only (`127.0.0.1`) Dual-Mode Setup & Doctor Local Web Console (`X-Nyssa-Token` CSRF + rollback backups). |
 | `daily_tasks_start_session` / `daily_tasks_get_fetch_window` | Read vault `StateGraph`, fetch windows, and unread messages; render Screen 1 without disk writes. |
 | `daily_tasks_execute_operations` / `daily_tasks_advance_screen` | Stage verdicts/operations in memory and advance across Screen 1 -> Screen 2 -> Screen 3. |
 | `daily_tasks_confirm_plan` / `daily_tasks_get_session_state` / `daily_tasks_cancel_session` | Commit confirmed plan to disk (`confirmed=true`), inspect current screen, or discard session. |

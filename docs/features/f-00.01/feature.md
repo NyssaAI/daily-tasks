@@ -1,10 +1,10 @@
 ---
 id: F-00.01
 group: "00"
-status: implemented
+status: completed
 ---
 
-# F-00.01 Vault, Identity & Template Setup
+# F-00.01 Configure Personal Vault and Templates
 
 ## Summary
 

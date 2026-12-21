@@ -1,14 +1,14 @@
 ---
 id: F-03.01
 group: "03"
-status: implemented
+status: completed
 ---
 
-# F-03.01 Workflow Skill Routing & Host Bundle Distribution
+# F-03.01 Workflow Skill Routing & Host Package Distribution
 
 ## Summary
 
-Route user requests to the appropriate Daily Tasks workflow and package ready-to-install skill bundles across supported AI assistant environments.
+Route user requests to the appropriate Daily Tasks workflow and package ready-to-install skill distributions across supported AI assistant environments.
 
 ## User Need
 
@@ -26,7 +26,7 @@ None yet.
 
 - Route incoming user requests through the encapsulated `daily-tasks` facade skill to the specific child workflow (`setup`, `capture`, `records`, `plan`, or `checkin`) without loading unnecessary instructions.
 - Allow workflows to compose cleanly when a request spans multiple steps (such as check-in followed by record updates and daily planning).
-- Assemble and verify host-specific `harness-adapter` manifests and staged distribution bundles (`.temp/dist/`) from the single canonical `skills/` source.
+- Assemble and verify host-specific `harness-adapter` manifests and staged distribution packages (`.temp/dist/`) from the single canonical `skills/` source.
 
 ## Out of Scope
 
@@ -41,13 +41,13 @@ None yet.
 ## Outputs
 
 - Routed workflow execution in the calling assistant.
-- Generated and verified `harness-adapter` manifests and staged distribution bundles for supported assistant hosts.
+- Generated and verified `harness-adapter` manifests and staged distribution packages for supported assistant hosts.
 
 ## Acceptance
 
 - Asking to set up, capture work, update records, plan the day, or check in loads only the corresponding workflow procedure.
-- Generated host bundles match the canonical skill definitions and pass bundle integrity verification checks.
+- Generated host packages match the canonical skill definitions and pass package integrity verification checks.
 
 ## Dependencies
 
-- [F-00.01: Vault, Identity & Template Setup](../f-00.01/feature.md)
+- [F-00.01: Configure Personal Vault and Templates](../f-00.01/feature.md)

@@ -1,0 +1,35 @@
+{
+  "markdown_contracts": [
+    {
+      "path": "vault/daily-plans/2026.12.21-daily-plan.md",
+      "required_frontmatter": {
+        "type": "daily-plan",
+        "timezone": "America/Chicago"
+      },
+      "required_headings": [
+        "Selected for today"
+      ],
+      "required_substrings": [
+        "t1-hero-copy",
+        "99999999-9999-4999-8999-999999999903"
+      ],
+      "forbidden_substrings": [
+        "1-projects",
+        "2-areas",
+        "task-state"
+      ],
+      "forbid_em_dash": true
+    }
+  ],
+  "unchanged_files": [
+    "synthetic-home/.nyssa-ai/shared/vaults.json",
+    "vault/projects/2026.12.10-site-refresh/project-index.md"
+  ],
+  "must_not_exist": [
+    "vault/1-projects",
+    "vault/2-areas",
+    "vault/.nyssa-ai",
+    ".agents",
+    ".hermes"
+  ]
+}

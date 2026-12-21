@@ -13,7 +13,7 @@ Write-ahead checkpoints reside at `<runtime_root>/operations/<operation-id>.json
 - **`operation_id`**: UUIDv7 uniquely identifying the pending operation.
 - **`schemaVersion`**: Literal integer `2`.
 - **`contextBinding`**: Opaque hash of the normalized vault roots ensuring the checkpoint is evaluated only against its originating vault.
-- **`event`**: Structured decision-log entry (`docs/specs/decision-log-entry.json`) to be appended to `<runtime_root>/decision-log.json`.
+- **`event`**: Structured decision-log entry (`test/fixtures/decision-log-entry.json`) to be appended to `<runtime_root>/decision-log.json`.
 - **`files`**: Array of declared file effects `[{path: absolutePath, before: SHA256|null, after: SHA256|null}]`, where `null` denotes file absence prior to creation or after retirement. Declared targets must be visible Markdown files inside `projectsRoot` or `dailyPlansRoot`; runtime state files, logs, and symlinks are never valid file effects.
 - **`protectedFiles`** *(optional)*: Array of `{path: absolutePath, sha256: SHA256}` assertions verifying that referenced source files remained unmodified during the operation.
 - **`baseline`** *(optional)*: Proposed update to `<runtime_root>/reconciliation.json` structured as `{beforeHash, beforeText, value: {schemaVersion: 1, records: {UUID: {canonical: {...}, views: {...}}}}}`.

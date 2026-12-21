@@ -1,7 +1,7 @@
 ---
 id: F-02.01
 group: "02"
-status: implemented
+status: completed
 ---
 
 # F-02.01 Communication Correlation & Update Suggestions
@@ -56,4 +56,4 @@ Users want status updates, newly requested tasks, completed checklist items, and
 
 - [F-00.02: Canonical Work Record Persistence & Non-Destructive Updates](../f-00.02/feature.md)
 - [F-00.03: Credential Privacy & Read-Only Communication Connections](../f-00.03/feature.md)
-- [F-01.02: Project, Milestone, Task & Blocker Lifecycle Management](../f-01.02/feature.md)
+- [F-01.02: Update Canonical Work Record Lifecycles](../f-01.02/feature.md)
